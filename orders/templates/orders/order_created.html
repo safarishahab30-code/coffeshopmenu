@@ -1,0 +1,24 @@
+﻿<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>سفارش موفق</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">منوی کافه</a>
+    </div>
+  </header>
+
+  <main class="container cart-page text-center">
+    <h1>سفارش شما با موفقیت ثبت شد! 🎉</h1>
+    <p>کد سفارش شما: <strong>#{{ order.id }}</strong></p>
+    <p>ممنون از خرید شما سفارش شما به زودی ماده و ارسال خواهد شد.</p>
+    <a href="/" class="btn-primary">بازگشت به منوی اصلی</a>
+  </main>
+</body>
+</html>

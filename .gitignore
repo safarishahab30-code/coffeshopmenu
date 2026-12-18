@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+*.log
+staticfiles/
+media/
+
+# محیط و تنظیمات محرمانه
+.env
+.env.*
+
+# ادیتور / سیستم
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

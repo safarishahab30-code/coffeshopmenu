@@ -1,0 +1,346 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منوی دیجیتال کافه انقلاب</title>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <style>
+        :root {
+            --cafe-dark: #14100e;
+            --cafe-brown: #5c3a28;
+            --cafe-light: #faedcd;
+            --cafe-accent: #d4a373;
+            --card-bg: rgba(26, 20, 17, 0.92);
+            --text-main: #f3f0ea;
+            --text-muted: #b0a499;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--cafe-dark);
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(212, 163, 115, 0.04) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(188, 108, 37, 0.05) 0%, transparent 40%);
+            color: var(--text-main);
+            font-family: Tahoma, Vazirmatn, sans-serif;
+            line-height: 1.8;
+        }
+
+        .cafe-hero {
+            background: linear-gradient(135deg, #1c1512 0%, #281a14 50%, #0d0a09 100%);
+            color: var(--cafe-light);
+            padding: 35px 20px;
+            text-align: center;
+            border-bottom: 2px solid rgba(212, 163, 115, 0.3);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-title { font-size: 28px; font-weight: 900; margin: 8px 0; color: var(--cafe-light); letter-spacing: 1px; }
+        .hero-subtitle { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+        .cart-btn-floating {
+            position: absolute; top: 25px; left: 25px;
+            background: linear-gradient(135deg, #bc6c25, var(--cafe-accent));
+            color: #12100e; padding: 9px 18px; border-radius: 14px;
+            font-weight: 800; font-size: 12px; text-decoration: none;
+            box-shadow: 0 5px 20px rgba(188, 108, 37, 0.4);
+            display: inline-flex; align-items: center; gap: 8px; z-index: 10;
+        }
+        .cart-btn-floating:hover { transform: scale(1.05); }
+
+        /* ===== اسلایدر ثابت بالای صفحه ===== */
+        .slider-wrap {
+            max-width: 1350px;
+            margin: 30px auto 0;
+            padding: 0 35px;
+            box-sizing: border-box;
+        }
+
+        .welcome-slider-container {
+            background: var(--card-bg);
+            border: 1px solid rgba(212, 163, 115, 0.35);
+            border-radius: 22px; overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+            position: relative; height: 420px;
+        }
+        .slide {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0; transition: opacity 1.2s ease-in-out;
+            background-size: contain;        /* کل تصویر داخل قاب */
+            background-repeat: no-repeat;
+            background-position: center;
+            background-color: #14100e;
+            display: flex; align-items: flex-end; padding: 40px; box-sizing: border-box;
+        }
+        .slide.active { opacity: 1; }
+        .slide::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to top, rgba(14, 10, 8, 0.95) 10%, rgba(14, 10, 8, 0.35) 70%, transparent 100%);
+            z-index: 1;
+        }
+        .slide-content { position: relative; z-index: 2; max-width: 600px; }
+        .slide-title { font-size: 26px; font-weight: 900; color: var(--cafe-light); margin: 0 0 8px; }
+        .slide-desc { font-size: 14px; color: var(--text-muted); margin: 0; }
+
+        /* ===== پیشنهاد روز ===== */
+        .daily-offer {
+            max-width: 1350px;
+            margin: 22px auto 0;
+            padding: 0 35px;
+            box-sizing: border-box;
+        }
+        .daily-offer-head {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .daily-offer-title {
+            color: var(--cafe-accent);
+            font-size: 18px;
+            font-weight: 900;
+            margin: 0;
+        }
+        .daily-offer-badge {
+            background: linear-gradient(135deg, #bc6c25, var(--cafe-accent));
+            color: #12100e;
+            font-weight: 900;
+            font-size: 13px;
+            padding: 8px 16px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+        .featured-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        /* ===== چیدمان اصلی ===== */
+        .main-layout {
+            display: flex; max-width: 1350px; margin: 30px auto 40px; padding: 0 35px; gap: 35px;
+        }
+
+        .sidebar {
+            width: 265px; flex-shrink: 0; background: var(--card-bg);
+            backdrop-filter: blur(10px); border: 1px solid rgba(212, 163, 115, 0.25);
+            border-radius: 18px; padding: 22px; height: fit-content; position: sticky; top: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+        .sidebar-title {
+            font-size: 15px; font-weight: 900; color: var(--cafe-accent);
+            margin-bottom: 15px; padding-bottom: 10px;
+            border-bottom: 1px solid rgba(212, 163, 115, 0.2);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .sidebar-nav { display: flex; flex-direction: column; gap: 8px; }
+        .sidebar-link {
+            background: rgba(255, 255, 255, 0.01); border: 1px solid transparent;
+            color: var(--text-main); padding: 11px 14px; border-radius: 12px;
+            font-size: 13px; font-weight: 700; text-decoration: none;
+            transition: all 0.25s ease; display: flex; align-items: center; justify-content: space-between;
+            cursor: pointer;
+        }
+        .sidebar-link:hover, .sidebar-link.active {
+            background: linear-gradient(135deg, rgba(212, 163, 115, 0.2), rgba(188, 108, 37, 0.15));
+            color: var(--cafe-accent); border-color: rgba(212, 163, 115, 0.4); transform: translateX(-4px);
+        }
+
+        .content-area { flex-grow: 1; }
+
+        .menu-section { margin-bottom: 45px; display: none; }
+        .menu-section.is-visible { display: block; }
+        .section-header { border-bottom: 2px solid rgba(212, 163, 115, 0.25); padding-bottom: 10px; margin-bottom: 22px; }
+        .section-title { font-size: 22px; font-weight: 800; color: var(--cafe-accent); margin: 0; }
+
+        .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 22px; }
+        .menu-card {
+            background: var(--card-bg); border-radius: 18px; overflow: hidden;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); border: 1px solid rgba(212, 163, 115, 0.2);
+            display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease;
+        }
+        .menu-card:hover { transform: translateY(-5px); border-color: var(--cafe-accent); }
+        .card-image-wrapper { position: relative; height: 170px; background: #1f1814; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .fallback-icon { font-size: 42px; color: var(--cafe-accent); opacity: 0.8; }
+        .card-body { padding: 18px; }
+        .item-name { font-size: 1.15rem; font-weight: 800; color: var(--cafe-light); margin: 0 0 6px 0; }
+        .item-desc { font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.6; }
+        .item-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(212, 163, 115, 0.15); padding-top: 12px; margin-top: auto; }
+        .item-price { font-size: 1.05rem; font-weight: 900; color: var(--cafe-accent); }
+        .btn-add {
+            width: 100%; background: linear-gradient(135deg, #bc6c25 0%, var(--cafe-accent) 100%);
+            color: #12100e; padding: 10px; border-radius: 12px; font-size: 12px; font-weight: 800;
+            border: none; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-add:hover { opacity: 0.95; transform: translateY(-2px); }
+
+        @media (max-width: 900px) {
+            .main-layout { flex-direction: column; padding: 0 15px; }
+            .slider-wrap, .daily-offer { padding: 0 15px; }
+            .welcome-slider-container { height: 260px; }
+            .daily-offer-head { flex-direction: column; gap: 10px; text-align: center; }
+            .sidebar { width: 100%; position: static; margin-bottom: 20px; }
+            .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+            .sidebar-link { flex: 1 1 45%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="cafe-hero">
+        <a href="{% url 'orders:cart_detail' %}" class="cart-btn-floating">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
+            مشاهده سبد خرید
+        </a>
+        <div class="container" style="position: relative;">
+            <span style="font-size: 12px; letter-spacing: 3px; color: var(--cafe-accent); font-weight: 700;">✦ دنج‌ترین لحظات با عطر قهوه ✦</span>
+            <h1 class="hero-title">منوی کافه انقلاب</h1>
+            <p class="hero-subtitle">طعم اصیل قهوه، نوشیدنی‌های گرم و کیک‌های تازه روز</p>
+        </div>
+    </header>
+
+    <!-- اسلایدر: بیرون از محتوای دسته‌بندی‌ها، همیشه بالای صفحه می‌ماند -->
+    <div class="slider-wrap">
+        <div id="welcome-slider" class="welcome-slider-container">
+            {% for slide in slides %}
+            <div class="slide {% if forloop.first %}active{% endif %}" style="background-image: url('{{ slide.image.url }}');">
+                <div class="slide-content">
+                    {% if slide.title %}<h2 class="slide-title">{{ slide.title }}</h2>{% endif %}
+                    {% if slide.subtitle %}<p class="slide-desc">{{ slide.subtitle }}</p>{% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="slide active" style="display: flex; align-items: center; justify-content: center; text-align: center;">
+                <div class="slide-content">
+                    <h2 class="slide-title">به کافه انقلاب خوش آمدید</h2>
+                    <p class="slide-desc">لطفاً از پنل ادمین اسلایدهای صفحه اصلی را اضافه کنید.</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- پیشنهاد روز -->
+    {% if featured %}
+    <div class="daily-offer">
+        <div class="daily-offer-head">
+            <h3 class="daily-offer-title">★ پیشنهاد روز</h3>
+            <span class="daily-offer-badge">ویژهٔ امروز</span>
+        </div>
+        <div class="featured-grid">
+            {% for item in featured %}
+            <div class="menu-card">
+                <div class="card-image-wrapper">
+                    {% if item.image %}
+                        <img src="{{ item.image.url }}" alt="{{ item.name }}" style="width:100%; height:100%; object-fit:cover;">
+                    {% else %}
+                        <div class="fallback-icon">☕</div>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <h3 class="item-name">{{ item.name }}</h3>
+                    {% if item.description %}<p class="item-desc">{{ item.description }}</p>{% endif %}
+                </div>
+                <div style="padding: 0 18px 18px 18px;">
+                    <div class="item-footer"><span class="item-price">{{ item.price }} تومان</span></div>
+                    <form action="{% url 'orders:cart_add' item.id %}" method="post" style="margin-top: 12px;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-add">افزودن به سبد خرید +</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="main-layout">
+        <!-- سایدبار سمت راست -->
+        <aside class="sidebar">
+            <div class="sidebar-title">☕ دسته‌بندی‌های منو</div>
+            <nav class="sidebar-nav">
+                {% for category in categories %}
+                <a href="#" class="sidebar-link {% if forloop.first %}active{% endif %}" onclick="filterCategory('{{ category.id }}', event)">
+                    <span>☕ {{ category.name }}</span>
+                    <span>‹</span>
+                </a>
+                {% endfor %}
+            </nav>
+        </aside>
+
+        <!-- محتوای محصولات در سمت چپ -->
+        <main class="content-area">
+            {% for category in categories %}
+            <section class="menu-section cat-section {% if forloop.first %}is-visible{% endif %}" data-category-id="{{ category.id }}">
+                <div class="section-header">
+                    <h2 class="section-title">☕ {{ category.name }}</h2>
+                </div>
+
+                <div class="items-grid">
+                    {% for item in category.items.all %}
+                    <div class="menu-card">
+                        <div class="card-image-wrapper">
+                            {% if item.image %}
+                                <img src="{{ item.image.url }}" alt="{{ item.name }}" style="width:100%; height:100%; object-fit:cover;">
+                            {% else %}
+                                <div class="fallback-icon">☕</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="card-body">
+                            <h3 class="item-name">{{ item.name }}</h3>
+                            {% if item.description %}
+                            <p class="item-desc">{{ item.description }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div style="padding: 0 18px 18px 18px;">
+                            <div class="item-footer">
+                                <span class="item-price">{{ item.price }} تومان</span>
+                            </div>
+                            <form action="{% url 'orders:cart_add' item.id %}" method="post" style="margin-top: 12px;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-add">افزودن به سبد خرید +</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endfor %}
+        </main>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        function nextSlide() {
+            if (slides.length <= 1) return;
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+        if (slides.length > 1) {
+            setInterval(nextSlide, 4000);
+        }
+
+        function filterCategory(catId, event) {
+            event.preventDefault();
+
+            document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            document.querySelectorAll('.cat-section').forEach(section => {
+                if (section.getAttribute('data-category-id') === catId) {
+                    section.classList.add('is-visible');
+                } else {
+                    section.classList.remove('is-visible');
+                }
+            });
+        }
+    </script>
+
+</body>
+</html>
