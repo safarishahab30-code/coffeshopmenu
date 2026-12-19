@@ -50,5 +50,6 @@ class Cart:
         return sum(Decimal(item["price"]) * item["quantity"] for item in self.cart.values())
 
     def clear(self):
-        del self.session["cart"]
-        self.save()
+        if "cart" in self.session:
+            del self.session["cart"]
+            self.save()

@@ -1,37 +1,132 @@
-﻿{% extends 'base.html' %}
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تکمیل و ثبت سفارش | کافه دنج</title>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <style>
+        .checkout-hero {
+            background: linear-gradient(135deg, #754b35 0%, #4a2e1f 100%);
+            color: #f7f3ed;
+            padding: 30px 20px;
+            border-radius: 0 0 24px 24px;
+            box-shadow: 0 10px 30px rgba(117, 75, 53, 0.2);
+        }
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e6ded3;
+            border-radius: 12px;
+            font-size: 14px;
+            background: #fff;
+            color: #2d231e;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-control:focus {
+            border-color: #754b35;
+        }
+        .btn-primary-cafe {
+            background: #754b35;
+            color: #fff;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.2s;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+        }
+        .btn-primary-cafe:hover {
+            background: #5c3b29;
+        }
+    </style>
+</head>
+<body style="margin: 0; font-family: system-ui, -apple-system, sans-serif; background-color: #fcfbfa; color: #2d231e;">
 
-{% block content %}
-<div class="max-w-4xl mx-auto p-6">
-    <h1 class="text-2xl font-bold mb-6">سبد خرید شما</h1>
-    
-    <div class="bg-white rounded-lg shadow overflow-hidden">
-        {% for item in cart %}
-            {% with product=item.product %}
-                <div class="p-4 flex items-center justify-between border-b border-stone-100">
-                    <div>
-                        <h3 class="font-bold text-lg">{{ product.name }}</h3>
-                        <p class="text-sm text-stone-500">قیمت واحد: {{ item.price }} تومان</p>
-                    </div>
-                    <div class="flex items-center gap-4">
-                        <span class="bg-stone-100 px-3 py-1 rounded-lg">تعداد: {{ item.quantity }}</span>
-                        <span class="font-bold">{{ item.total_price }} تومان</span>
-                        <!-- ارسال مستقیم product.id به مسیر حذف -->
-                        <a href="{% url 'orders:cart_remove' product.id %}" class="text-red-500 hover:text-red-700 text-sm font-medium">حذف</a>
-                    </div>
-                </div>
-            {% endwith %}
-        {% empty %}
-            <div class="p-8 text-center text-stone-500">
-                سبد خرید شما خالی است.
+    <header class="checkout-hero">
+        <div class="container" style="max-width: 900px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <h1 style="margin: 0; font-size: 22px; font-weight: 800;">ثبت نهایی اطلاعات سفارش</h1>
+                <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.85;">لطفاً مشخصات خود را جهت تحویل سفارش وارد کنید</p>
             </div>
-        {% endfor %}
-    </div>
+            <a href="{% url 'orders:cart_detail' %}" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); padding: 8px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #fff; text-decoration: none;">
+                ← بازگشت به سبد خرید
+            </a>
+        </div>
+    </header>
 
-    {% if cart %}
-    <div class="mt-6 flex justify-between items-center bg-white p-4 rounded-lg shadow">
-        <span class="text-lg font-bold">مجموع کل: {{ cart.get_total_price }} تومان</span>
-        <a href="{% url 'orders:order_create' %}" class="bg-amber-600 text-white px-6 py-2 rounded-lg hover:bg-amber-700 transition">ثبت سفارش</a>
-    </div>
-    {% endif %}
-</div>
-{% endblock %}
+    <main class="container" style="max-width: 900px; margin: 40px auto; padding: 0 16px;">
+        <div style="display: grid; grid-template-columns: 1fr 380px; gap: 30px; align-items: start;">
+            
+            <!-- فرم ورود اطلاعات -->
+            <div style="background: #ffffff; border-radius: 16px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div style="background: #fff0f0; color: #d32f2f; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 13px;">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div style="display: grid; gap: 20px;">
+                        <div>
+                            <label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">نام:</label>
+                            {{ form.first_name }}
+                            {{ form.first_name.errors }}
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">نام خانوادگی:</label>
+                            {{ form.last_name }}
+                            {{ form.last_name.errors }}
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">شماره تماس:</label>
+                            {{ form.phone }}
+                            {{ form.phone.errors }}
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">شماره میز یا آدرس:</label>
+                            {{ form.address }}
+                            {{ form.address.errors }}
+                        </div>
+
+                        <div style="margin-top: 10px;">
+                            <button type="submit" class="btn-primary-cafe">پرداخت و ثبت نهایی سفارش</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- خلاصه فاکتور کنار فرم -->
+            <div style="background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+                <h3 style="margin: 0 0 16px 0; font-size: 16px; font-weight: 800; border-bottom: 1px solid #f3efe9; padding-bottom: 12px;">خلاصه سفارش شما</h3>
+                <div style="display: grid; gap: 12px; max-height: 250px; overflow-y: auto; margin-bottom: 16px;">
+                    {% for item in cart %}
+                        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5c504a;">
+                            <span>{{ item.product.name }} (×{{ item.quantity }})</span>
+                            <span style="font-weight: 600;">{{ item.total_price }} تومان</span>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div style="border-top: 1px solid #f3efe9; padding-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 14px; font-weight: 700; color: #8c827b;">مجموع کل:</span>
+                    <span style="font-size: 18px; font-weight: 800; color: #754b35;">{{ cart.get_total_price }} تومان</span>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</body>
+</html>
