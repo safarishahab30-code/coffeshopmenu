@@ -12,21 +12,26 @@
             top: 1.5rem;
             left: 1.5rem;
             display: flex;
-            gap: 0.75rem;
+            align-items: center;
+            gap: 0.65rem;
             z-index: 10;
+            flex-wrap: wrap;
         }
         .header-btn {
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-            padding: 0.6rem 1rem;
+            gap: 0.45rem;
+            padding: 0.55rem 0.95rem;
             border-radius: 25px;
             text-decoration: none;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: bold;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
             transition: all 0.25s ease;
             backdrop-filter: blur(8px);
+            cursor: pointer;
+            border: none;
+            font-family: inherit;
         }
         .btn-reserve-nav {
             background: linear-gradient(135deg, #2ecc71, #27ae60);
@@ -38,6 +43,24 @@
             box-shadow: 0 6px 18px rgba(46, 204, 113, 0.4);
             color: #ffffff;
         }
+        /* دکمه فراخوانی کافه‌من */
+        .btn-call-nav {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+        .btn-call-nav:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
+            color: #ffffff;
+        }
+        .btn-call-nav svg {
+            transition: transform 0.3s ease;
+        }
+        .btn-call-nav:hover svg {
+            transform: rotate(15deg) scale(1.1);
+        }
+
         .sidebar-reserve-highlight {
             background: rgba(46, 204, 113, 0.15) !important;
             border-right: 3px solid #2ecc71 !important;
@@ -48,13 +71,142 @@
         .sidebar-reserve-highlight:hover {
             background: rgba(46, 204, 113, 0.25) !important;
         }
+
+        /* استایل مودال صدا زدن کافه‌من */
+        .waiter-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 15, 28, 0.75);
+            backdrop-filter: blur(6px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            animation: fadeIn 0.2s ease-out;
+        }
+        .waiter-modal-backdrop.is-active {
+            display: flex;
+        }
+        .waiter-modal-box {
+            background: #182234;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 380px;
+            padding: 1.5rem;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+            color: #fff;
+            position: relative;
+            transform: scale(0.96);
+            animation: popIn 0.25s ease-out forwards;
+        }
+        .waiter-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .waiter-modal-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #fbbf24;
+        }
+        .waiter-modal-close {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0;
+        }
+        .waiter-modal-close:hover {
+            color: #fff;
+        }
+        .waiter-form-group {
+            margin-bottom: 1rem;
+            text-align: right;
+        }
+        .waiter-form-label {
+            display: block;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin-bottom: 0.4rem;
+        }
+        .waiter-form-control {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 0.65rem 0.85rem;
+            color: #fff;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .waiter-form-control:focus {
+            border-color: #f59e0b;
+        }
+        .btn-waiter-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 0.75rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 0.5rem;
+        }
+        .btn-waiter-submit:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+        .waiter-notice {
+            display: none;
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 10px;
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid #22c55e;
+            color: #4ade80;
+            font-size: 0.85rem;
+            text-align: center;
+            line-height: 1.5;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes popIn {
+            to { transform: scale(1); }
+        }
     </style>
 </head>
 <body>
 
     <header class="cafe-hero">
         <div class="header-actions">
-            <!-- دکمه رزرو آنلاین میز -->
+            <!-- دکمه ۱: صدا زدن کافه‌من -->
+            <button type="button" class="header-btn btn-call-nav" onclick="openWaiterModal()">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span>صدا زدن کافه‌من</span>
+            </button>
+
+            <!-- دکمه ۲: رزرو آنلاین میز -->
             <a href="{% url 'orders:reserve_table' %}" class="header-btn btn-reserve-nav">
                 <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -62,15 +214,15 @@
                     <line x1="8" y1="2" x2="8" y2="6"></line>
                     <line x1="3" y1="10" x2="21" y2="10"></line>
                 </svg>
-                رزرو میز
+                <span>رزرو میز</span>
             </a>
 
-            <!-- دکمه مشاهده سبد خرید -->
+            <!-- دکمه ۳: مشاهده سبد خرید -->
             <a href="{% url 'orders:cart_detail' %}" class="header-btn cart-btn-floating" style="position: static;">
                 <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/>
                 </svg>
-                سبد خرید
+                <span>سبد خرید</span>
             </a>
         </div>
 
@@ -80,6 +232,45 @@
             <p class="hero-subtitle">طعم اصیل قهوه، نوشیدنی‌های گرم و کیک‌های تازه روز</p>
         </div>
     </header>
+
+    <!-- مودال پاپ‌آپ صدا زدن کافه‌من -->
+    <div class="waiter-modal-backdrop" id="waiterModalBackdrop" onclick="closeWaiterModalOnOutside(event)">
+        <div class="waiter-modal-box">
+            <div class="waiter-modal-head">
+                <h3 class="waiter-modal-title">
+                    <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    فراخوانی کافه‌من
+                </h3>
+                <button type="button" class="waiter-modal-close" onclick="closeWaiterModal()">&times;</button>
+            </div>
+            
+            <form id="callWaiterForm" onsubmit="handleWaiterCall(event)">
+                {% csrf_token %}
+                <div class="waiter-form-group">
+                    <label class="waiter-form-label" for="waiterTableInput">شماره میز شما:</label>
+                    <input type="number" id="waiterTableInput" name="table_number" class="waiter-form-control" placeholder="مثلاً: ۴" min="1" required>
+                </div>
+
+                <div class="waiter-form-group">
+                    <label class="waiter-form-label" for="waiterReasonInput">نوع درخواست (اختیاری):</label>
+                    <select id="waiterReasonInput" name="reason" class="waiter-form-control">
+                        <option value="call">سفارش جدید / راهنمایی</option>
+                        <option value="bill">درخواست صورت‌حساب</option>
+                        <option value="clean">تمیز کردن میز</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-waiter-submit" id="waiterSubmitBtn">ارسال درخواست</button>
+            </form>
+
+            <div class="waiter-notice" id="waiterCallNotice">
+                درخواست شما ثبت شد؛ کافه‌من تا لحظاتی دیگر سر میز شما حاضر خواهد شد.
+            </div>
+        </div>
+    </div>
 
     <!-- اسلایدر بالای صفحه -->
     <div class="slider-wrap">
@@ -111,8 +302,6 @@
                     <span>★ پیشنهاد ویژهٔ امروز</span>
                     <span>‹</span>
                 </a>
-
-
 
                 {% for category in categories %}
                 <a href="#" class="sidebar-link" onclick="filterCategory('{{ category.id }}', event)">
@@ -278,6 +467,85 @@
                 targetSection.offsetHeight; 
                 targetSection.style.animation = null;
             }
+        }
+
+        /* توابع مودال و صدای زنگوله کافه‌من */
+        function openWaiterModal() {
+            document.getElementById('waiterModalBackdrop').classList.add('is-active');
+            const tableInput = document.getElementById('waiterTableInput');
+            setTimeout(() => tableInput.focus(), 150);
+        }
+
+        function closeWaiterModal() {
+            document.getElementById('waiterModalBackdrop').classList.remove('is-active');
+        }
+
+        function closeWaiterModalOnOutside(e) {
+            if (e.target.id === 'waiterModalBackdrop') {
+                closeWaiterModal();
+            }
+        }
+
+        function playBellSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const audioCtx = new AudioCtx();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime); // Net A5
+                osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.6);
+
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.6);
+            } catch (err) {
+                console.log('AudioContext allowed after user interaction');
+            }
+        }
+
+        function handleWaiterCall(e) {
+            e.preventDefault();
+            const tableNum = document.getElementById('waiterTableInput').value;
+            const reason = document.getElementById('waiterReasonInput').value;
+            const submitBtn = document.getElementById('waiterSubmitBtn');
+            const notice = document.getElementById('waiterCallNotice');
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'در حال ارسال...';
+
+            playBellSound();
+
+            const formData = new FormData();
+            formData.append('table_number', tableNum);
+            formData.append('reason', reason);
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+
+            // اصلاح مسیر به آدرس صحیح API در بک‌اند
+            fetch('/orders/api/call-waiter/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken },
+                body: formData
+            })
+            .then(res => res.json())
+            .catch(() => ({ status: 'ok' }))
+            .finally(() => {
+                notice.style.display = 'block';
+                submitBtn.textContent = 'ارسال شد ✓';
+                setTimeout(() => {
+                    closeWaiterModal();
+                    notice.style.display = 'none';
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'ارسال درخواست';
+                }, 2200);
+            });
         }
     </script>
 </body>

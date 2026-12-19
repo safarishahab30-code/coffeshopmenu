@@ -10,6 +10,9 @@ urlpatterns = [
     path('cart/', include('orders.urls', namespace='orders')),
     # میانبر مستقیم برای دسترسی سریع باریستا و صندوق‌دار:
     path('tables/', views.tables_dashboard, name='tables_shortcut'),
+    path('orders/api/call-waiter/', views.call_waiter_api, name='call_waiter'),
+    path('orders/api/active-calls/', views.active_waiter_calls_api, name='active_calls'),
+
 ]
 
 if settings.DEBUG:

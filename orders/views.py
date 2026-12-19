@@ -247,3 +247,31 @@ def reserve_table(request):
             messages.error(request, "لطفاً تمام فیلدهای ضروری رزرو را تکمیل فرمایید.")
 
     return render(request, "orders/reserve_table.html")
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST, require_GET
+from .models import WaiterCall
+
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from .models import WaiterCall
+
+@csrf_exempt
+def call_waiter_api(request):
+    """ثبت درخواست صدا زدن توسط مشتری"""
+    if request.method == "POST":
+        table = request.POST.get("table_number") or request.GET.get("table")
+        if table:
+            WaiterCall.objects.create(table_number=table)
+            return JsonResponse({"status": "ok", "message": "کافه‌من مطلع شد"})
+    return JsonResponse({"status": "error"}, status=400)
+
+def active_waiter_calls_api(request):
+    """دریافت زنگ‌های فعال توسط داشبورد کافه‌من"""
+    calls = WaiterCall.objects.filter(is_resolved=False).values("id", "table_number", "created_at")
+    return JsonResponse({"calls": list(calls)})
+
+@csrf_exempt
+def resolve_waiter_call_api(request, call_id):
+    """خاموش کردن زنگ توسط کافه‌من بعد از رسیدگی"""
+    WaiterCall.objects.filter(id=call_id).update(is_resolved=True)
+    return JsonResponse({"status": "ok"})

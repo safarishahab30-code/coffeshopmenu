@@ -442,5 +442,51 @@ async function checkOrders() {
 setInterval(checkOrders, 4000);
 
     </script>
+    <script>
+        // تابع زنگوله صوتی
+        function playBellSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.8);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.8);
+            } catch(e) { console.log(e); }
+        }
+        
+        let lastCallCount = 0;
+        
+        // بررسی هر ۳ ثانیه یک‌بار
+        setInterval(() => {
+            fetch('/orders/api/active-calls/')
+                .then(res => res.json())
+                .then(data => {
+                    const calls = data.calls;
+                    // اگر زنگ جدید آمده بود
+                    if (calls.length > lastCallCount) {
+                        playBellSound();
+                    }
+                    lastCallCount = calls.length;
+        
+                    // چشمک‌زن کردن دکمه میزهای مربوطه
+                    calls.forEach(c => {
+                        // میز متناظر را در صفحه پیدا کن و استایل قرمز یا لرزان بده
+                        const btn = document.querySelector(`[data-table="${c.table_number}"]`);
+                        if(btn) {
+                            btn.style.backgroundColor = '#e74c3c';
+                            btn.style.borderColor = '#ff7675';
+                        }
+                    });
+                });
+        }, 3000);
+        </script>
+        
 </body>
 </html>

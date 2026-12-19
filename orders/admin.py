@@ -49,7 +49,8 @@ class OrderItemInline(admin.TabularInline):
 
     @admin.display(description="جمع ردیف")
     def item_total_display(self, obj):
-        return f"{obj.get_cost():,.0f} تومان"
+        cost = obj.get_cost() if obj else 0
+        return f"{cost:,.0f} تومان"
 
 
 # -------------------------------------------------------------

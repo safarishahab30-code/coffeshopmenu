@@ -20,4 +20,8 @@ urlpatterns = [
     
     # ثبت رزرو میز توسط مشتری
     path('reserve/', views.reserve_table, name='reserve_table'),
+    path('api/call-waiter/', views.call_waiter_api, name='call_waiter'),
+    path('api/active-calls/', views.active_waiter_calls_api, name='active_calls'),
+    path('api/resolve-call/<int:call_id>/', views.resolve_waiter_call_api, name='resolve_call'),
+
 ]

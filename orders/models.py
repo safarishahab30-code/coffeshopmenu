@@ -113,9 +113,12 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} عدد از {self.menu_item.name}"
-
     def get_cost(self):
-        return self.price * self.quantity
+        price = self.price
+        if price is None:
+            price = getattr(self.menu_item, 'price', 0) or 0
+        quantity = self.quantity or 0
+        return price * quantity
 
 
 class CafeSettings(models.Model):
@@ -167,3 +170,21 @@ class Reservation(models.Model):
 
     def __str__(self):
         return f"رزرو {self.customer_name} برای {self.reservation_date} ساعت {self.reservation_time}"
+class WaiterCall(models.Model):
+    REASON_CHOICES = [
+        ('call', 'سفارش / راهنمایی'),
+        ('bill', 'درخواست صورت‌حساب'),
+        ('clean', 'تمیزکاری میز'),
+    ]
+    table_number = models.PositiveIntegerField(verbose_name='شماره میز')
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES, default='call', verbose_name='علت')
+    is_resolved = models.BooleanField(default=False, verbose_name='انجام شد؟')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='زمان ثبت')
+
+    class Meta:
+        verbose_name = 'درخواست ویتر'
+        verbose_name_plural = 'درخواست‌های ویتر'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"میز {self.table_number} - {self.get_reason_display()}"
