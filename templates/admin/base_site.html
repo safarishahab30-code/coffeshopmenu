@@ -1,0 +1,33 @@
+﻿{% extends "admin/base.html" %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .messagelist li {
+        transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .messagelist li.fade-out {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+</style>
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const messages = document.querySelectorAll("#container .messagelist li");
+        if (messages.length > 0) {
+            setTimeout(function () {
+                messages.forEach(function (msg) {
+                    msg.classList.add("fade-out");
+                    setTimeout(function () {
+                        msg.remove();
+                    }, 500);
+                });
+            }, 3000);
+        }
+    });
+</script>
+{% endblock %}

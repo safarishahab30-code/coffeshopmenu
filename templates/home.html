@@ -6,14 +6,74 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>منوی دیجیتال کافه انقلاب</title>
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <style>
+        .header-actions {
+            position: absolute;
+            top: 1.5rem;
+            left: 1.5rem;
+            display: flex;
+            gap: 0.75rem;
+            z-index: 10;
+        }
+        .header-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.6rem 1rem;
+            border-radius: 25px;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+            transition: all 0.25s ease;
+            backdrop-filter: blur(8px);
+        }
+        .btn-reserve-nav {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .btn-reserve-nav:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(46, 204, 113, 0.4);
+            color: #ffffff;
+        }
+        .sidebar-reserve-highlight {
+            background: rgba(46, 204, 113, 0.15) !important;
+            border-right: 3px solid #2ecc71 !important;
+            color: #2ecc71 !important;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .sidebar-reserve-highlight:hover {
+            background: rgba(46, 204, 113, 0.25) !important;
+        }
+    </style>
 </head>
 <body>
 
     <header class="cafe-hero">
-        <a href="{% url 'orders:cart_detail' %}" class="cart-btn-floating">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg>
-            مشاهده سبد خرید
-        </a>
+        <div class="header-actions">
+            <!-- دکمه رزرو آنلاین میز -->
+            <a href="{% url 'orders:reserve_table' %}" class="header-btn btn-reserve-nav">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                رزرو میز
+            </a>
+
+            <!-- دکمه مشاهده سبد خرید -->
+            <a href="{% url 'orders:cart_detail' %}" class="header-btn cart-btn-floating" style="position: static;">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/>
+                </svg>
+                سبد خرید
+            </a>
+        </div>
+
         <div class="hero-inner">
             <span class="hero-eyebrow">✦ دنج‌ترین لحظات با عطر قهوه ✦</span>
             <h1 class="hero-title">منوی کافه انقلاب</h1>
@@ -51,6 +111,9 @@
                     <span>★ پیشنهاد ویژهٔ امروز</span>
                     <span>‹</span>
                 </a>
+
+
+
                 {% for category in categories %}
                 <a href="#" class="sidebar-link" onclick="filterCategory('{{ category.id }}', event)">
                     <span>☕ {{ category.name }}</span>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رزرو میز | کافه</title>
+    <style>
+        :root {
+            --bg-dark: #121418;
+            --card-bg: #1c1f26;
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-color: #2e3440;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Tahoma, 'Vazirmatn', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .reserve-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 520px;
+            padding: 32px 28px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        .reserve-header {
+            text-align: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+
+        .reserve-header h1 {
+            color: var(--accent);
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .reserve-header p {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .alert-success {
+            background-color: rgba(16, 185, 129, 0.15);
+            border: 1px solid var(--success);
+            color: #6ee7b7;
+        }
+
+        .alert-error {
+            background-color: rgba(239, 68, 68, 0.15);
+            border: 1px solid var(--danger);
+            color: #fca5a5;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        label span {
+            color: var(--accent);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background-color: #121418;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 8px;
+        }
+
+        .btn-submit:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .footer-links {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+
+        .footer-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="reserve-card">
+        <div class="reserve-header">
+            <h1>درخواست رزرو میز</h1>
+            <p>اطلاعات خود را وارد کنید تا میز مورد نظرتان هماهنگ و رزرو شود</p>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {% if message.tags == 'success' %}alert-success{% else %}alert-error{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST" action="{% url 'orders:reserve_table' %}">
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>نام و نام خانوادگی <span>*</span></label>
+                    <input type="text" name="customer_name" required placeholder="مثال: علی رضایی">
+                </div>
+                <div class="form-group">
+                    <label>شماره تماس <span>*</span></label>
+                    <input type="tel" name="phone" required placeholder="09xxxxxxxxx">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>تاریخ رزرو <span>*</span></label>
+                    <input type="date" name="reservation_date" required>
+                </div>
+                <div class="form-group">
+                    <label>ساعت رزرو <span>*</span></label>
+                    <input type="time" name="reservation_time" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>تعداد نفرات <span>*</span></label>
+                    <input type="number" name="guests_count" min="1" max="30" value="2" required>
+                </div>
+                <div class="form-group">
+                    <label>میز درخواستی (اختیاری)</label>
+                    <input type="text" name="table_number" placeholder="مثال: میز ۴ یا فضای باز">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>توضیحات تکمیلی یا مناسبت خاص</label>
+                <textarea name="notes" placeholder="اگر تولد، جلسه یا درخواست خاصی دارید بنویسید..."></textarea>
+            </div>
+
+            <button type="submit" class="btn-submit">ثبت درخواست رزرو</button>
+        </form>
+
+        <div class="footer-links">
+            <a href="{% url 'home' %}">&larr; بازگشت به منوی کافه</a>
+        </div>
+    </div>
+
+</body>
+</html>

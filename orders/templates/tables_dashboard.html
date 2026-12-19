@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد میزهای کافه</title>
+    <style>
+        :root {
+            --bg-dark: #121418;
+            --card-bg: #1c1f26;
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-color: #2e3440;
+            --danger: #ef4444;
+            --success: #10b981;
+            --info: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Tahoma, 'Vazirmatn', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: var(--accent);
+        }
+
+        .header-links {
+            display: flex;
+            gap: 10px;
+        }
+
+        .header a {
+            background-color: #2e3440;
+            color: var(--text-main);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .header a:hover {
+            background-color: var(--accent);
+            color: #000;
+        }
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* کارت‌های میز */
+        .tables-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 12px;
+            align-content: start;
+        }
+
+        .table-card {
+            background-color: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 12px;
+            text-align: center;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: all 0.2s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-card:hover {
+            border-color: var(--text-muted);
+            transform: translateY(-2px);
+        }
+
+        .table-card.active-table {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+        }
+
+        .table-card.has-orders {
+            background-color: #2b2214;
+            border-color: var(--accent);
+        }
+
+        .table-title {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .table-badge {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 20px;
+        }
+
+        .badge-empty {
+            background-color: rgba(156, 163, 175, 0.1);
+            color: var(--text-muted);
+        }
+
+        .badge-active {
+            background-color: var(--accent);
+            color: #000;
+            font-weight: bold;
+        }
+
+        /* بخش نمایش سفارشات */
+        .orders-panel {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 24px;
+            min-height: 400px;
+        }
+
+        .orders-panel-header {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 14px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .order-card {
+            background: #14171d;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+
+        .order-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-pending { background-color: #78350f; color: #fef3c7; }
+        .status-preparing { background-color: #1e3a8a; color: #dbeafe; }
+        .status-served { background-color: #064e3b; color: #a7f3d0; }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .items-table th, .items-table td {
+            text-align: right;
+            padding: 8px 10px;
+            border-bottom: 1px solid #232731;
+            font-size: 14px;
+        }
+
+        .items-table th {
+            color: var(--text-muted);
+        }
+
+        .order-footer {
+            margin-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+            font-weight: bold;
+            border-top: 1px solid #232731;
+            padding-top: 14px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .total-price {
+            color: var(--accent);
+            font-size: 16px;
+        }
+
+        .actions-form {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn-action {
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+        .btn-preparing { background: var(--info); color: white; }
+        .btn-served { background: #059669; color: white; }
+        .btn-complete { background: var(--success); color: black; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+        .btn-cancel { background: #374151; color: #f87171; }
+        .btn-cancel:hover { background: var(--danger); color: white; }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 60px 20px;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>داشبورد میزهای فعال کافه</h1>
+        <div class="header-links">
+            <a href="{% url 'home' %}">مشاهده منوی کافه &larr;</a>
+            <a href="/admin/orders/order/">تاریخچه و ادمین سفارشات &larr;</a>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- ستون میزها -->
+        <div class="tables-grid">
+            {% for item in tables_data %}
+                <a href="?table={{ item.name }}" class="table-card {% if item.name == selected_table %}active-table{% endif %} {% if item.active_orders_count > 0 %}has-orders{% endif %}">
+                    <span class="table-title">{{ item.name }}</span>
+                    {% if item.active_orders_count > 0 %}
+                        <span class="table-badge badge-active">{{ item.active_orders_count }} سفارش فعال</span>
+                    {% else %}
+                        <span class="table-badge badge-empty">خالی</span>
+                    {% endif %}
+                </a>
+            {% endfor %}
+        </div>
+
+        <!-- ستون جزئیات سفارش‌های میز انتخابی -->
+        <div class="orders-panel">
+            <div class="orders-panel-header">
+                <h2>سفارش‌های: <span style="color: var(--accent);">{{ selected_table|default:"میزی انتخاب نشده است" }}</span></h2>
+                <span>تعداد سفارش فعال: {{ displayed_orders|length }}</span>
+            </div>
+
+            {% if displayed_orders %}
+                {% for order in displayed_orders %}
+                    <div class="order-card">
+                        <div class="order-meta">
+                            <div>
+                                <strong>سفارش #{{ order.id }}</strong> | مشتری: {{ order.first_name }} {{ order.last_name|default:"" }} ({{ order.phone|default:"بدون شماره" }})
+                                <span style="font-size: 12px; margin-right: 10px;">ثبت: {{ order.created_at|date:"H:i" }}</span>
+                            </div>
+                            
+                            <div>
+                                {% if order.status == 'pending' %}
+                                    <span class="status-badge status-pending">در انتظار بررسی</span>
+                                {% elif order.status == 'preparing' %}
+                                    <span class="status-badge status-preparing">در حال آماده‌سازی</span>
+                                {% elif order.status == 'served' %}
+                                    <span class="status-badge status-served">تحویل به میز (مشتری حاضر)</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <table class="items-table">
+                            <thead>
+                                <tr>
+                                    <th>آیتم</th>
+                                    <th>تعداد</th>
+                                    <th>قیمت واحد</th>
+                                    <th>مجموع</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                    <tr>
+                                        <td>{{ item.menu_item.name }}</td>
+                                        <td>{{ item.quantity }}</td>
+                                        <td>{{ item.price }} تومان</td>
+                                        <td>{{ item.get_cost }} تومان</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; color: var(--text-muted);">آیتمی یافت نشد.</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+
+                        <div class="order-footer">
+                            <div>
+                                <span>وضعیت پرداخت: {% if order.paid %}<span style="color: var(--success);">پرداخت شده</span>{% else %}<span style="color: var(--danger);">پرداخت نشده</span>{% endif %}</span>
+                                <span class="total-price" style="margin-right: 15px;">مبلغ کل: {{ order.get_total_cost }} تومان</span>
+                            </div>
+
+                            <!-- فرم تغییر وضعیت و تسویه حساب با URL داینامیک جنگو -->
+                            <div class="actions-form">
+                                {% if order.status == 'pending' %}
+                                    <form method="POST" action="{% url 'orders:update_order_status' order.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="table" value="{{ selected_table }}">
+                                        <input type="hidden" name="status" value="preparing">
+                                        <button type="submit" class="btn-action btn-preparing">شروع آماده‌سازی</button>
+                                    </form>
+                                {% endif %}
+
+                                {% if order.status == 'preparing' %}
+                                    <form method="POST" action="{% url 'orders:update_order_status' order.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="table" value="{{ selected_table }}">
+                                        <input type="hidden" name="status" value="served">
+                                        <button type="submit" class="btn-action btn-served">تحویل به میز ✓</button>
+                                    </form>
+                                {% endif %}
+
+                                {% if order.status == 'served' or order.status == 'preparing' %}
+                                    <form method="POST" action="{% url 'orders:update_order_status' order.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="table" value="{{ selected_table }}">
+                                        <input type="hidden" name="status" value="completed">
+                                        <button type="submit" class="btn-action btn-complete" onclick="return confirm('آیا میز تسویه حساب شد و مشتری میز را ترک کرد؟');">تسویه حساب و تخلیه میز ✕</button>
+                                    </form>
+                                {% endif %}
+
+                                <form method="POST" action="{% url 'orders:update_order_status' order.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="table" value="{{ selected_table }}">
+                                    <input type="hidden" name="status" value="cancelled">
+                                    <button type="submit" class="btn-action btn-cancel" onclick="return confirm('آیا از لغو سفارش اطمینان دارید؟');">لغو</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    {% if selected_table %}
+                        برای {{ selected_table }} در حال حاضر سفارش فعالی روی میز نیست.
+                    {% else %}
+                        لطفاً یکی از میزهای سمت راست را انتخاب کنید تا جزئیات نمایش داده شوند.
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+<div id="order-alert-banner" style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #16a34a; color: #fff; padding: 12px 24px; border-radius: 10px; font-weight: bold; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 9999; align-items: center; gap: 10px;">
+    🔔 سفارش جدیدی ثبت شد! در حال به‌روزرسانی...
+</div>
+
+<script>
+function playDingDong() {
+    try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(880, ctx.currentTime);
+        gain1.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(ctx.currentTime);
+        osc1.stop(ctx.currentTime + 0.6);
+
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(659.25, ctx.currentTime + 0.25);
+        gain2.gain.setValueAtTime(0.35, ctx.currentTime + 0.25);
+        gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.0);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(ctx.currentTime + 0.25);
+        osc2.stop(ctx.currentTime + 1.0);
+    } catch (e) {
+        console.warn("پخش صدا نیازمند تعامل با صفحه است.");
+    }
+}
+
+let lastOrderId = null;
+
+async function checkOrdersCycle() {
+    try {
+        // فراخوانی مستقیم و ایمن مسیر اختصاصی چک کردن سفارش‌ها از طریق جنگو
+        const response = await fetch("{% url 'orders:check_new_orders' %}", {
+            cache: 'no-store',
+            credentials: 'same-origin'
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+
+        const currentLatest = Number(data.latest_id || 0);
+
+        if (lastOrderId === null) {
+            lastOrderId = currentLatest;
+            return;
+        }
+
+        if (currentLatest > lastOrderId) {
+            lastOrderId = currentLatest;
+            playDingDong();
+            
+            const banner = document.getElementById('order-alert-banner');
+            if (banner) banner.style.display = 'flex';
+
+            setTimeout(() => {
+                window.location.reload();
+            }, 1200);
+        }
+    } catch (err) {
+        console.log("خطا در بررسی سفارش‌ها:", err);
+    }
+}
+
+// چک کردن وضعیت هر ۴ ثانیه یک‌بار
+setInterval(checkOrdersCycle, 5000);
+</script>
+
+</body>
+</html>

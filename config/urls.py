@@ -8,6 +8,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.home, name='home'),
     path('cart/', include('orders.urls', namespace='orders')),
+    # میانبر مستقیم برای دسترسی سریع باریستا و صندوق‌دار:
+    path('tables/', views.tables_dashboard, name='tables_shortcut'),
 ]
 
 if settings.DEBUG:

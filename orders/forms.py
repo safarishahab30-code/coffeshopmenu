@@ -8,11 +8,17 @@ class OrderCreateForm(forms.ModelForm):
         fields = ["first_name", "last_name", "phone", "address"]
         widgets = {
             "first_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "نام خود را وارد کنید"}),
-            "last_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "نام خانوادگی خود را وارد کنید"}),
+            "last_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "نام خانوادگی (اختیاری)"}),
             "phone": forms.TextInput(attrs={"class": "form-control", "placeholder": "مثال: 09123456789"}),
-            "address": forms.Textarea(attrs={"class": "form-control", "rows": 3, "placeholder": "آدرس کامل برای تحویل سفارش"}),
+            "address": forms.Textarea(attrs={"class": "form-control", "rows": 2, "placeholder": "توضیحات سفارش (اختیاری: مثلاً بدون شکر، آب ولرم و...)"}),
         }
-from django import forms
+        labels = {
+            "first_name": "نام",
+            "last_name": "نام خانوادگی",
+            "phone": "شماره تماس",
+            "address": "توضیحات سفارش",
+        }
+
 
 class CartAddProductForm(forms.Form):
     quantity = forms.IntegerField(

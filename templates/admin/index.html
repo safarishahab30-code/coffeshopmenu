@@ -1,0 +1,20 @@
+{% extends "admin/index.html" %}
+{% load i18n %}
+
+{% block content %}
+<div style="margin-bottom: 25px; padding: 15px 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-size: 24px;">☕</span>
+        <div>
+            <strong style="font-size: 15px; color: #1e293b; display: block;">داشبورد سالن و وضعیت میزها</strong>
+            <span style="font-size: 12px; color: #64748b;">مشاهده سریع وضعیت میزها، سفارش‌های زنده و تسویه سفارشات</span>
+        </div>
+    </div>
+    <a href="/tables/" target="_blank" style="background-color: #2563eb; color: #ffffff; padding: 8px 18px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 6px rgba(37,99,235,0.3);">
+        <span>🖥️</span>
+        <span>مشاهده داشبورد میزها</span>
+    </a>
+</div>
+
+{{ block.super }}
+{% endblock %}

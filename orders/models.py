@@ -58,6 +58,14 @@ class HeroSlide(models.Model):
 
 
 class Order(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'در انتظار بررسی'),
+        ('preparing', 'در حال آماده‌سازی'),
+        ('served', 'تحویل داده شده (روی میز)'),
+        ('completed', 'تسویه و بسته شده (میز خالی شد)'),
+        ('cancelled', 'لغو شده'),
+    ]
+
     first_name = models.CharField("نام", max_length=50)
     last_name = models.CharField("نام خانوادگی", max_length=50, blank=True, null=True)
     phone = models.CharField("شماره تماس", max_length=15)
@@ -68,12 +76,7 @@ class Order(models.Model):
     status = models.CharField(
         "وضعیت سفارش",
         max_length=20,
-        choices=[
-            ('pending', 'در انتظار بررسی'),
-            ('preparing', 'در حال آماده‌سازی'),
-            ('completed', 'تحویل داده شده'),
-            ('cancelled', 'لغو شده'),
-        ],
+        choices=STATUS_CHOICES,
         default='pending'
     )
 
@@ -91,10 +94,15 @@ class Order(models.Model):
 
 class OrderItem(models.Model):
     order = models.ForeignKey(
-        Order, related_name="items", on_delete=models.CASCADE, verbose_name="سفارش"
+        Order,
+        related_name="items",
+        on_delete=models.CASCADE,
+        verbose_name="سفارش"
     )
     menu_item = models.ForeignKey(
-        MenuItem, on_delete=models.CASCADE, verbose_name="آیتم منو"
+        MenuItem,
+        on_delete=models.CASCADE,
+        verbose_name="آیتم منو"
     )
     price = models.PositiveIntegerField("قیمت در زمان خرید")
     quantity = models.PositiveIntegerField("تعداد", default=1)
@@ -131,3 +139,31 @@ class CafeSettings(models.Model):
     class Meta:
         verbose_name = "تنظیمات کافه"
         verbose_name_plural = "تنظیمات کافه"
+
+
+class Reservation(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'در انتظار تأیید کافه'),
+        ('confirmed', 'تأیید شده'),
+        ('rejected', 'رد شده'),
+        ('cancelled', 'لغو شده'),
+        ('completed', 'انجام شده'),
+    ]
+
+    customer_name = models.CharField("نام و نام خانوادگی", max_length=100)
+    phone = models.CharField("شماره تماس", max_length=15)
+    guests_count = models.PositiveSmallIntegerField("تعداد نفرات", default=2)
+    reservation_date = models.DateField("تاریخ رزرو")
+    reservation_time = models.TimeField("ساعت رزرو")
+    table_number = models.CharField("میز درخواستی / تعیین‌شده", max_length=20, blank=True, null=True)
+    notes = models.TextField("یادداشت یا درخواست خاص", blank=True, null=True)
+    status = models.CharField("وضعیت رزرو", max_length=20, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField("زمان ثبت درخواست", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "رزرو میز"
+        verbose_name_plural = "رزروهای میز"
+
+    def __str__(self):
+        return f"رزرو {self.customer_name} برای {self.reservation_date} ساعت {self.reservation_time}"

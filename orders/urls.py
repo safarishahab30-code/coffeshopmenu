@@ -1,11 +1,23 @@
+# orders/urls.py
 from django.urls import path
 from . import views
 
 app_name = 'orders'
 
 urlpatterns = [
+    # سبد خرید
+    path('', views.cart_detail, name='cart_detail'),
     path('add/<int:product_id>/', views.cart_add, name='cart_add'),
     path('remove/<int:item_id>/', views.cart_remove, name='cart_remove'),
-    path('', views.cart_detail, name='cart_detail'),
+    
+    # ثبت سفارش
     path('create/', views.order_create, name='order_create'),
+    
+    # داشبورد میزها و عملیات پرسنل
+    path('dashboard/', views.tables_dashboard, name='tables_dashboard'),
+    path('tables/check-orders/', views.check_new_orders, name='check_new_orders'),
+    path('order/<int:order_id>/update-status/', views.update_order_status, name='update_order_status'),
+    
+    # ثبت رزرو میز توسط مشتری
+    path('reserve/', views.reserve_table, name='reserve_table'),
 ]

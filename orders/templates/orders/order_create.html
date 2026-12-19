@@ -25,6 +25,7 @@
             box-sizing: border-box;
             outline: none;
             transition: border-color 0.2s;
+            font-family: inherit;
         }
         .form-control:focus {
             border-color: #754b35;
@@ -43,6 +44,7 @@
             width: 100%;
             text-align: center;
             font-size: 16px;
+            font-family: inherit;
         }
         .btn-primary-cafe:hover {
             background: #5c3b29;
@@ -96,10 +98,20 @@
                             {{ form.phone.errors }}
                         </div>
 
+                        <!-- انتخاب میز خالی یا بیرون‌بر -->
                         <div>
-                            <label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">شماره میز یا آدرس:</label>
-                            {{ form.address }}
-                            {{ form.address.errors }}
+                            <label for="table_number" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">
+                                انتخاب شماره میز یا نوع سفارش:
+                            </label>
+                            <select name="table_number" id="table_number" class="form-control" required style="cursor: pointer;">
+                                <option value="">-- لطفاً شماره میز خود را انتخاب کنید --</option>
+                                {% for tbl in available_tables %}
+                                    <option value="{{ tbl }}">🟢 میز شماره {{ tbl }} (خالی / آزاد)</option>
+                                {% empty %}
+                                    <option value="" disabled>🔴 در حال حاضر تمام میزها پر هستند</option>
+                                {% endfor %}
+                                <option value="takeaway">🛍️ سفارش بیرون‌بر (بدون نیاز به میز)</option>
+                            </select>
                         </div>
 
                         <div style="margin-top: 10px;">
