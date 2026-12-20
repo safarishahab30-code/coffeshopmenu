@@ -6,12 +6,18 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    # مسیر ریشه مستقیم به جای صفحه خانگی یا لاگین، می‌رود روی پنل میزها:
-    path('', views.tables_dashboard, name='home'),
+
+    # ۱. منوی مشتری (صفحه اصلی سایت)
+    path('', views.home, name='home'),
+
+    # ۲. پیشوند استاندارد تمام مسیرهای اپلیکیشن سفارشات و سبد خرید
+    path('orders/', include('orders.urls', namespace='orders')),
+
+    # ۳. میانبر مستقیم برای سبد خرید (جهت راحتی لینک‌ها)
+    path('cart/', views.cart_detail, name='cart_shortcut'),
+
+    # ۴. میانبر ورود پرسنل به داشبورد میزها
     path('tables/', views.tables_dashboard, name='tables_shortcut'),
-    path('cart/', include('orders.urls', namespace='orders')),
-    path('orders/api/call-waiter/', views.call_waiter_api, name='call_waiter'),
-    path('orders/api/active-calls/', views.active_waiter_calls_api, name='active_calls'),
 ]
 
 if settings.DEBUG:

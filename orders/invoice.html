@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>فاکتور سفارش #{{ order.id }}</title>
+    <style>
+        body {
+            font-family: Tahoma, 'Vazirmatn', sans-serif;
+            background-color: #f7f7f7;
+            margin: 0;
+            padding: 20px;
+            direction: rtl;
+        }
+        .invoice-box {
+            max-width: 380px;
+            margin: auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border: 1px dashed #ccc;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px dashed #333;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        .header h2 { margin: 0 0 8px; font-size: 20px; color: #222; }
+        .header p { margin: 3px 0; font-size: 13px; color: #555; }
+        .meta { font-size: 13px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .meta-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px; }
+        th, td { padding: 8px 4px; text-align: right; }
+        th { border-bottom: 1px solid #333; }
+        td { border-bottom: 1px dotted #ccc; }
+        .total-box { border-top: 2px dashed #333; padding-top: 10px; font-weight: bold; font-size: 15px; }
+        .total-row { display: flex; justify-content: space-between; margin-top: 5px; }
+        .footer { text-align: center; margin-top: 20px; font-size: 12px; color: #777; }
+        .btn-print {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: #2563eb;
+            color: white;
+            text-align: center;
+            border-radius: 6px;
+            text-decoration: none;
+            margin-top: 20px;
+            cursor: pointer;
+            border: none;
+            font-size: 14px;
+        }
+        @media print {
+            body { background: white; padding: 0; }
+            .invoice-box { box-shadow: none; border: none; max-width: 100%; width: 100%; }
+            .btn-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="invoice-box">
+    <div class="header">
+        <h2>صورت‌حساب کافه</h2>
+        {% if cafe_settings.address %}<p>{{ cafe_settings.address }}</p>{% endif %}
+        {% if cafe_settings.phone %}<p>تلفن: {{ cafe_settings.phone }}</p>{% endif %}
+    </div>
+
+    <div class="meta">
+        <div class="meta-row">
+            <span>شماره سفارش:</span>
+            <strong>#{{ order.id }}</strong>
+        </div>
+        <div class="meta-row">
+            <span>مشتری:</span>
+            <span>{{ order.first_name }} {{ order.last_name|default:'' }}</span>
+        </div>
+        <div class="meta-row">
+            <span>مکان:</span>
+            <strong>{{ order.table_number|default:'بیرون‌بر' }}</strong>
+        </div>
+        <div class="meta-row">
+            <span>تاریخ و زمان:</span>
+            <span>{{ order.created_at|date:"Y/m/d H:i" }}</span>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>شرح</th>
+                <th style="text-align:center;">تعداد</th>
+                <th style="text-align:left;">مبلغ (تومان)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items.all %}
+            <tr>
+                <td>{{ item.menu_item.name }}</td>
+                <td style="text-align:center;">{{ item.quantity }}</td>
+                <td style="text-align:left;">{{ item.get_cost }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="total-box">
+        <div class="total-row">
+            <span>مبلغ قابل پرداخت:</span>
+            <span>{{ order.get_total_cost }} تومان</span>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>از حضور و انتخاب شما سپاسگزاریم!</p>
+        <p>لحظات خوشی را برای شما آرزومندیم.</p>
+    </div>
+
+    <button onclick="window.print()" class="btn-print">🖨️ چاپ فاکتور (Print)</button>
+</div>
+
+</body>
+</html>

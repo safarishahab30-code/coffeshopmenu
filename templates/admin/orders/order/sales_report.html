@@ -1,0 +1,256 @@
+
+<link rel="stylesheet" href="https://unpkg.com/persian-datepicker@1.2.0/dist/css/persian-datepicker.min.css"/>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://unpkg.com/persian-date@1.1.0/dist/persian-date.min.js"></script>
+<script src="https://unpkg.com/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+<script>
+  $(document).ready(function() {
+    $(".shamsi-date").pDatepicker({
+      format: "YYYY-MM-DD",
+      autoClose: true,
+      initialValue: false,
+      toolbox: {
+        calendarSwitch: { enabled: false }
+      }
+    });
+  });
+</script>
+
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block title %}گزارش فروش | {{ block.super }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">خانه</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label='orders' %}">سفارش‌ها</a>
+    &rsaquo; گزارش فروش
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    .report-page { max-width: 1200px; margin: 0 auto; }
+    .report-page h1 { margin: 0 0 6px; color: #176452; }
+    .report-note { margin: 0 0 18px; color: #6b7280; font-size: 13px; }
+    .report-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 12px;
+        padding: 16px;
+        margin-bottom: 20px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+    }
+    .report-filters label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        color: #374151;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .report-filters input,
+    .report-filters select {
+        min-width: 150px;
+        padding: 7px 9px;
+        border: 1px solid #d1d5db;
+        border-radius: 7px;
+        font: inherit;
+        background: #fff;
+    }
+    .report-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+    .report-actions a,
+    .report-filters button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+        border: 0;
+        border-radius: 7px;
+        color: #fff;
+        background: #176452;
+        font: inherit;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    .report-actions .excel { background: #15803d; }
+    .report-actions .pdf { background: #b91c1c; }
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+    .summary-card {
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-top: 4px solid #176452;
+        border-radius: 10px;
+    }
+    .summary-card span {
+        display: block;
+        margin-bottom: 6px;
+        color: #6b7280;
+        font-size: 12px;
+    }
+    .summary-card strong {
+        color: #111827;
+        font-size: 20px;
+    }
+    .report-section {
+        margin-bottom: 26px;
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+    }
+    .report-section h2 {
+        margin: 0 0 12px;
+        color: #1f2937;
+        font-size: 17px;
+    }
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .report-table th,
+    .report-table td {
+        padding: 10px;
+        border-bottom: 1px solid #e5e7eb;
+        text-align: center;
+    }
+    .report-table th {
+        background: #176452;
+        color: #fff;
+        font-weight: 700;
+    }
+    .report-table tbody tr:nth-child(even) { background: #f8faf9; }
+    .empty-row { color: #6b7280; }
+    @media (max-width: 800px) {
+        .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="report-page">
+    <h1>گزارش فروش {{ period_label }}</h1>
+    <p class="report-note">
+        فروش بر اساس سفارش‌های تسویه‌شده و بدون احتساب سفارش‌های لغوشده محاسبه می‌شود.
+        بازه فعلی: {{ filter_label }}
+    </p>
+
+    <form method="get" class="report-filters">
+        <label>
+            نوع گزارش
+            <select name="period">
+                <option value="daily" {% if period == "daily" %}selected{% endif %}>روزانه</option>
+                <option value="monthly" {% if period == "monthly" %}selected{% endif %}>ماهانه</option>
+            </select>
+        </label>
+        <label>
+            از تاریخ (روزانه)
+            <input type="text" class="shamsi-date" autocomplete="off" name="start" value="{{ start_date|date:'Y-m-d' }}">
+        </label>
+        <label>
+            تا تاریخ (روزانه)
+            <input type="text" class="shamsi-date" autocomplete="off" name="end" value="{{ end_date|date:'Y-m-d' }}">
+        </label>
+        <label>
+            سال (ماهانه)
+            <input type="number" name="year" min="1390" max="2100" value="{{ year }}">
+        </label>
+        <button type="submit">نمایش گزارش</button>
+    </form>
+
+    <div class="report-actions">
+        <a class="excel" href="?{% if export_query %}{{ export_query }}&{% endif %}export=xlsx">خروجی Excel</a>
+        <a class="pdf" href="?{% if export_query %}{{ export_query }}&{% endif %}export=pdf">خروجی PDF</a>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <span>فروش کل</span>
+            <strong>{{ total_revenue_display }} تومان</strong>
+        </div>
+        <div class="summary-card">
+            <span>تعداد سفارش</span>
+            <strong>{{ total_orders }}</strong>
+        </div>
+        <div class="summary-card">
+            <span>تعداد آیتم فروخته‌شده</span>
+            <strong>{{ total_items }}</strong>
+        </div>
+        <div class="summary-card">
+            <span>میانگین هر سفارش</span>
+            <strong>{{ average_order_display }} تومان</strong>
+        </div>
+    </div>
+
+    <section class="report-section">
+        <h2>جزئیات فروش {{ period_label }}</h2>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>{% if period == "daily" %}تاریخ{% else %}ماه{% endif %}</th>
+                    <th>تعداد سفارش</th>
+                    <th>تعداد آیتم</th>
+                    <th>فروش (تومان)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row.label }}</td>
+                    <td>{{ row.order_count }}</td>
+                    <td>{{ row.item_count }}</td>
+                    <td>{{ row.revenue_display }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="empty-row">در این بازه فروشی ثبت نشده است.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="report-section">
+        <h2>پرفروش‌ترین آیتم‌ها</h2>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>نام آیتم</th>
+                    <th>تعداد فروش</th>
+                    <th>فروش (تومان)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in top_items %}
+                <tr>
+                    <td>{{ item.menu_item__name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.revenue_display }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="empty-row">آیتمی در این بازه فروش نداشته است.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

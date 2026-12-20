@@ -1,5 +1,13 @@
 # orders/admin.py
+from datetime import date
+
 from django.contrib import admin
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse, HttpResponseNotAllowed, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.html import format_html
 from .models import (
     MenuCategory,
@@ -9,7 +17,9 @@ from .models import (
     OrderItem,
     CafeSettings,
     Reservation,
+    Customer,
 )
+from .reports import export_pdf, export_xlsx, get_report_data
 
 
 # -------------------------------------------------------------
@@ -68,6 +78,8 @@ class OrderItemInline(admin.TabularInline):
 # -------------------------------------------------------------
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
+    change_list_template = "admin/orders/order/change_list.html"
+    change_form_template = "admin/orders/order/change_form.html"
     list_display = (
         'id',
         'customer_name',
@@ -85,11 +97,33 @@ class OrderAdmin(admin.ModelAdmin):
     inlines = [OrderItemInline]
 
     actions = [
+        'mark_as_pending',
         'mark_as_preparing',
         'mark_as_served',
         'mark_as_completed_and_paid',
         'mark_as_paid',
+        'mark_as_cancelled',
     ]
+
+    def get_urls(self):
+        custom_urls = [
+            path(
+                "sales-report/",
+                self.admin_site.admin_view(self.sales_report_view),
+                name="orders_order_sales_report",
+            ),
+            path(
+                "<path:object_id>/set-status/",
+                self.admin_site.admin_view(self.set_status_view),
+                name="orders_order_set_status",
+            ),
+            path(
+                "<path:object_id>/invoice/",
+                self.admin_site.admin_view(self.invoice_view),
+                name="orders_order_invoice",
+            ),
+        ]
+        return custom_urls + super().get_urls()
 
     @admin.display(description="مشتری")
     def customer_name(self, obj):
@@ -110,16 +144,21 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.display(description="وضعیت سفارش")
     def status_badge(self, obj):
         colors = {
-            'pending': ('#fef3c7', '#92400e', 'در انتظار بررسی'),
+            'pending': ('#fef3c7', '#92400e', 'جدید'),
             'preparing': ('#dbeafe', '#1e40af', 'در حال آماده‌سازی'),
-            'served': ('#ede9fe', '#5b21b6', 'تحویل داده شده (روی میز)'),
-            'completed': ('#dcfce7', '#166534', 'تسویه و بسته شده'),
+            'served': ('#ede9fe', '#5b21b6', 'آماده'),
+            'completed': ('#dcfce7', '#166534', 'تسویه‌شده'),
             'cancelled': ('#fee2e2', '#991b1b', 'لغو شده'),
         }
         bg, fg, label = colors.get(obj.status, ('#f3f4f6', '#374151', obj.status))
         return format_html(
-            '<span style="background-color: {}; color: {}; padding: 4px 10px; border-radius: 9999px; font-weight: bold; font-size: 12px;">{}</span>',
-            bg, fg, label
+            '<span data-order-id="{}" data-status="{}" data-status-url="{}" style="background-color: {}; color: {}; padding: 4px 10px; border-radius: 9999px; font-weight: bold; font-size: 12px;">{}</span>',
+            obj.pk,
+            obj.status,
+            reverse("admin:orders_order_set_status", args=[obj.pk]),
+            bg,
+            fg,
+            label,
         )
 
     @admin.display(description="وضعیت پرداخت")
@@ -139,16 +178,22 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.display(description="جزئیات")
     def quick_actions(self, obj):
         return format_html(
-            '<a class="button" style="background:#2563eb; color:white; padding:4px 10px; border-radius:4px; font-size:11px; text-decoration:none;" href="{}">بررسی</a>',
-            f"{obj.id}/change/"
+            '<a class="button" style="background:#2563eb; color:white; padding:4px 10px; border-radius:4px; font-size:11px; text-decoration:none;" href="{}">بررسی</a> '
+            '<a class="button" style="background:#176452; color:white; padding:4px 10px; border-radius:4px; font-size:11px; text-decoration:none;" target="_blank" href="{}">فاکتور</a>',
+            reverse("admin:orders_order_change", args=[obj.pk]),
+            reverse("admin:orders_order_invoice", args=[obj.pk]),
         )
 
     # اکشن‌های گروهی
+    @admin.action(description="تغییر وضعیت به: جدید")
+    def mark_as_pending(self, request, queryset):
+        queryset.update(status='pending')
+
     @admin.action(description="تغییر وضعیت به: در حال آماده‌سازی")
     def mark_as_preparing(self, request, queryset):
         queryset.update(status='preparing')
 
-    @admin.action(description="تغییر وضعیت به: تحویل به میز (سفارش روی میز)")
+    @admin.action(description="تغییر وضعیت به: آماده")
     def mark_as_served(self, request, queryset):
         queryset.update(status='served')
 
@@ -160,6 +205,139 @@ class OrderAdmin(admin.ModelAdmin):
     def mark_as_paid(self, request, queryset):
         queryset.update(paid=True)
 
+    @admin.action(description="تغییر وضعیت به: لغو شده")
+    def mark_as_cancelled(self, request, queryset):
+        queryset.update(status='cancelled')
+
+    def set_status_view(self, request, object_id):
+        order = get_object_or_404(Order, pk=object_id)
+        if not self.has_change_permission(request, order):
+            raise PermissionDenied
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+
+        new_status = request.POST.get("status")
+        if new_status not in dict(Order.STATUS_CHOICES):
+            if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                return JsonResponse({"ok": False, "error": "وضعیت نامعتبر است."}, status=400)
+            messages.error(request, "وضعیت نامعتبر است.")
+            return redirect("admin:orders_order_changelist")
+
+        order.status = new_status
+        update_fields = ["status"]
+        if new_status == "completed":
+            order.paid = True
+            update_fields.append("paid")
+        order.save(update_fields=update_fields)
+
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({
+                "ok": True,
+                "status": order.status,
+                "status_label": order.get_status_display(),
+            })
+        messages.success(request, f"وضعیت سفارش #{order.pk} به «{order.get_status_display()}» تغییر کرد.")
+        return redirect("admin:orders_order_changelist")
+
+    def invoice_view(self, request, object_id):
+        order = get_object_or_404(
+            Order.objects.select_related("customer").prefetch_related("items__menu_item"),
+            pk=object_id,
+        )
+        if not self.has_view_permission(request, order):
+            raise PermissionDenied
+        return render(
+            request,
+            "admin/orders/order/invoice.html",
+            {
+                "order": order,
+                "cafe_settings": CafeSettings.load(),
+                "printed_at": timezone.localtime(),
+            },
+        )
+    def sales_report_view(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+
+        period = request.GET.get("period", "daily")
+        if period not in ("daily", "monthly"):
+            period = "daily"
+
+        import jdatetime
+        j_today = jdatetime.date.fromgregorian(date=timezone.localdate())
+        start_date = None
+        end_date = None
+        year = j_today.year
+
+        # دریافت فیلترهای ساعت (در صورت انتخاب توسط کاربر)
+        start_hour = request.GET.get("start_hour", "")
+        end_hour = request.GET.get("end_hour", "")
+
+        if period == "daily":
+            start_str = request.GET.get("start", "")
+            end_str = request.GET.get("end", "")
+            try:
+                if start_str:
+                    parts = list(map(int, start_str.split('-')))
+                    start_date = jdatetime.date(parts[0], parts[1], parts[2]).togregorian()
+                else:
+                    start_date = jdatetime.date(j_today.year, j_today.month, 1).togregorian()
+            except Exception:
+                start_date = jdatetime.date(j_today.year, j_today.month, 1).togregorian()
+            
+            try:
+                if end_str:
+                    parts = list(map(int, end_str.split('-')))
+                    end_date = jdatetime.date(parts[0], parts[1], parts[2]).togregorian()
+                else:
+                    end_date = timezone.localdate()
+            except Exception:
+                end_date = timezone.localdate()
+
+            if start_date > end_date:
+                start_date, end_date = end_date, start_date
+        else:
+            try:
+                year = int(request.GET.get("year", j_today.year))
+            except (TypeError, ValueError):
+                year = j_today.year
+            year = max(1380, min(1500, year))
+
+        # ارسال پارامترهای ساعت به تابع گزارش‌گیری
+        data = get_report_data(
+            period=period,
+            start_date=start_date,
+            end_date=end_date,
+            year=year,
+            start_hour=start_hour if start_hour.isdigit() else None,
+            end_hour=end_hour if end_hour.isdigit() else None,
+        )
+
+        export_format = request.GET.get("export")
+        if export_format in ("xlsx", "pdf"):
+            if export_format == "xlsx":
+                content = export_xlsx(data)
+                response = HttpResponse(
+                    content,
+                    content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+                response["Content-Disposition"] = f'attachment; filename="sales-report-{j_today:%Y%m%d}.xlsx"'
+            else:
+                content = export_pdf(data)
+                response = HttpResponse(content, content_type="application/pdf")
+                response["Content-Disposition"] = f'attachment; filename="sales-report-{j_today:%Y%m%d}.pdf"'
+            return response
+
+        params = request.GET.copy()
+        params.pop("export", None)
+        context = {
+            **data,
+            "export_query": params.urlencode(),
+            "available_years": range(j_today.year - 5, j_today.year + 2),
+            "start_hour": start_hour,
+            "end_hour": end_hour,
+        }
+        return render(request, "admin/orders/order/sales_report.html", context)
 
 # -------------------------------------------------------------
 # ۵. مدیریت رزرو میزها
@@ -242,3 +420,19 @@ class CafeSettingsAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return not CafeSettings.objects.exists()
+
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ("customer_name", "phone", "order_count", "total_spent_display", "last_order_at")
+    search_fields = ("first_name", "last_name", "phone")
+    ordering = ("-last_order_at", "-created_at")
+    list_per_page = 30
+
+    @admin.display(description="نام مشتری")
+    def customer_name(self, obj):
+        return f"{obj.first_name} {obj.last_name}".strip()
+
+    @admin.display(description="مجموع خرید")
+    def total_spent_display(self, obj):
+        return f"{obj.total_spent:,.0f} تومان"

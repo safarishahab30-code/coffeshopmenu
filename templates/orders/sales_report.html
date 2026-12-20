@@ -1,0 +1,149 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>گزارش فروش کافه</title>
+    <!-- استایل تقویم شمسی -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/css/persian-datepicker.min.css">
+    <style>
+        body { font-family: Tahoma, 'Vazirmatn', sans-serif; background: #f3f4f6; margin: 0; padding: 25px; direction: rtl; }
+        .container { max-width: 1050px; margin: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header h1 { font-size: 22px; color: #1f2937; margin: 0; }
+        .btn-excel { background: #059669; color: white; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: bold; }
+        .filter-card { background: white; padding: 18px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        .filter-form { display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 13px; color: #374151; font-weight: bold; }
+        .form-control { padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-family: inherit; font-size: 14px; width: 170px; }
+        .btn-submit { background: #1f2937; color: white; padding: 9px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .card-title { color: #6b7280; font-size: 13px; margin-bottom: 8px; }
+        .card-value { font-size: 24px; font-weight: bold; color: #111827; }
+        .section-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        .section-title { font-size: 16px; font-weight: bold; margin-bottom: 15px; color: #374151; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 12px; text-align: right; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; color: #4b5563; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; background: #e0f2fe; color: #0369a1; }
+        .action-link { color: #2563eb; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📊 داشبورد و آمار فروش کافه</h1>
+        <a href="{% url 'orders:export_sales_excel' %}" class="btn-excel">📥 خروجی اکسل (.xlsx)</a>
+    </div>
+
+    <!-- فرم فیلتر تاریخ با تقویم شمسی -->
+    <div class="filter-card">
+        <form method="get" class="filter-form">
+            <div class="form-group">
+                <label>از تاریخ (شمسی):</label>
+                <input type="text" id="pdate_start" class="form-control" autocomplete="off" placeholder="مثال: ۱۴۰۵/۰۹/۰۱">
+                <input type="hidden" name="start_date" id="start_date" value="{{ request.GET.start_date }}">
+            </div>
+            <div class="form-group">
+                <label>تا تاریخ (شمسی):</label>
+                <input type="text" id="pdate_end" class="form-control" autocomplete="off" placeholder="مثال: ۱۴۰۵/۰۹/۳۰">
+                <input type="hidden" name="end_date" id="end_date" value="{{ request.GET.end_date }}">
+            </div>
+            <button type="submit" class="btn-submit">نمایش گزارش</button>
+            <a href="{% url 'orders:sales_report' %}" style="padding: 9px 12px; color: #6b7280; text-decoration: none; font-size: 13px;">حذف فیلتر</a>
+        </form>
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <div class="card-title">فروش امروز</div>
+            <div class="card-value">{{ today_sales }} <small style="font-size:14px;">تومان</small></div>
+            <div style="font-size:12px; color:#9ca3af; margin-top:5px;">تعداد: {{ today_count }} سفارش</div>
+        </div>
+        <div class="card">
+            <div class="card-title">فروش ماه جاری</div>
+            <div class="card-value">{{ month_sales }} <small style="font-size:14px;">تومان</small></div>
+            <div style="font-size:12px; color:#9ca3af; margin-top:5px;">تعداد: {{ month_count }} سفارش</div>
+        </div>
+    </div>
+
+    <div class="section-box">
+        <div class="section-title">🔥 ۵ آیتم محبوب و پرفروش کافه</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>نام آیتم</th>
+                    <th>تعداد کل فروخته‌شده</th>
+                    <th>مجموع درآمد (تومان)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in top_items %}
+                <tr>
+                    <td><strong>{{ item.menu_item__name }}</strong></td>
+                    <td>{{ item.total_qty }} عدد</td>
+                    <td>{{ item.total_amount }} تومان</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" style="text-align:center; color:#9ca3af;">هنوز فروشی ثبت نشده است.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section-box">
+        <div class="section-title">🧾 سفارش‌های اخیر و چاپ فاکتور</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>شماره</th>
+                    <th>مشتری</th>
+                    <th>مکان</th>
+                    <th>مبلغ</th>
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in recent_orders %}
+                <tr>
+                    <td>#{{ o.id }}</td>
+                    <td>{{ o.first_name }} {{ o.last_name|default:'' }}</td>
+                    <td><span class="badge">{{ o.table_number|default:'بیرون‌بر' }}</span></td>
+                    <td>{{ o.get_total_cost }} تومان</td>
+                    <td>
+                        <a href="{% url 'orders:order_invoice' o.id %}" target="_blank" class="action-link">🖨️ فاکتور</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align:center; color:#9ca3af;">سفارشی موجود نیست.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- اسکریپت تقویم خورشیدی -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/persian-date@1.1.0/dist/persian-date.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $("#pdate_start").pDatepicker({
+            format: 'YYYY/MM/DD',
+            altField: '#start_date',
+            altFormat: 'YYYY-MM-DD',
+            autoClose: true,
+            toolbox: { calendarSwitch: { enabled: false } }
+        });
+        $("#pdate_end").pDatepicker({
+            format: 'YYYY/MM/DD',
+            altField: '#end_date',
+            altFormat: 'YYYY-MM-DD',
+            autoClose: true,
+            toolbox: { calendarSwitch: { enabled: false } }
+        });
+    });
+</script>
+</body>
+</html>

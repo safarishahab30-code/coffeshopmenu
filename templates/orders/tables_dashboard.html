@@ -328,9 +328,11 @@
                             <div>
                                 <strong>وضعیت فعلی:</strong> 
                                 {% if order.status == 'pending' %}
-                                    <span style="color: var(--accent-pending);">در انتظار بررسی</span>
+                                    <span style="color: var(--accent-pending);">جدید</span>
                                 {% elif order.status == 'preparing' %}
                                     <span style="color: #60a5fa;">در حال آماده‌سازی</span>
+                                {% elif order.status == 'served' %}
+                                    <span style="color: var(--accent-success);">آماده</span>
                                 {% endif %}
                             </div>
                         </div>
@@ -371,7 +373,16 @@
                                         {% csrf_token %}
                                         <input type="hidden" name="status" value="preparing">
                                         <input type="hidden" name="table" value="{{ selected_table }}">
-                                        <button type="submit" class="btn-action btn-preparing">تأیید و در حال آماده‌سازی ☕</button>
+                                        <button type="submit" class="btn-action btn-preparing">شروع آماده‌سازی ☕</button>
+                                    </form>
+                                {% endif %}
+
+                                {% if order.status == 'preparing' %}
+                                    <form method="post" action="{% url 'orders:update_order_status' order.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="status" value="served">
+                                        <input type="hidden" name="table" value="{{ selected_table }}">
+                                        <button type="submit" class="btn-action btn-completed">آماده شد ✓</button>
                                     </form>
                                 {% endif %}
 

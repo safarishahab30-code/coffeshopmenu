@@ -1,7 +1,9 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
+from io import BytesIO
 
-from .models import MenuCategory, MenuItem, Order, Reservation
+from .models import MenuCategory, MenuItem, Order, OrderItem, Reservation
 
 
 class DemoFlowTests(TestCase):
@@ -126,3 +128,87 @@ class DemoFlowTests(TestCase):
                 obj.refresh_from_db()
                 self.assertEqual(obj.status, status)
         self.assertTrue(order.paid)
+
+
+class AdminSalesToolsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(username="sales-admin")
+        self.client.force_login(self.user)
+        self.category = MenuCategory.objects.create(name="Coffee")
+        self.product = MenuItem.objects.create(category=self.category, name="Latte", price=50000)
+        self.order = Order.objects.create(
+            first_name="Demo",
+            phone="09120000000",
+            table_number="میز 1",
+            status="served",
+            paid=True,
+        )
+        OrderItem.objects.create(order=self.order, menu_item=self.product, price=50000, quantity=2)
+
+    def test_quick_status_endpoint(self):
+        url = reverse("admin:orders_order_set_status", args=[self.order.pk])
+        response = self.client.post(
+            url,
+            {"status": "preparing"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["ok"])
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "preparing")
+
+        response = self.client.post(
+            url,
+            {"status": "completed"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertTrue(response.json()["ok"])
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "completed")
+        self.assertTrue(self.order.paid)
+
+    def test_invoice_page(self):
+        response = self.client.get(reverse("admin:orders_order_invoice", args=[self.order.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Latte")
+        self.assertContains(response, "100,000")
+        self.assertContains(response, "چاپ فاکتور")
+
+    def test_sales_report_and_exports(self):
+        report_url = reverse("admin:orders_order_sales_report")
+        response = self.client.get(report_url, {"period": "daily"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "100,000")
+        self.assertContains(response, "Latte")
+
+        monthly_response = self.client.get(report_url, {"period": "monthly"})
+        self.assertEqual(monthly_response.status_code, 200)
+        self.assertContains(monthly_response, "100,000")
+
+        xlsx_response = self.client.get(report_url, {"period": "daily", "export": "xlsx"})
+        self.assertEqual(xlsx_response.status_code, 200)
+        self.assertEqual(
+            xlsx_response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        from openpyxl import load_workbook
+
+        workbook = load_workbook(BytesIO(xlsx_response.content))
+        self.assertEqual(workbook["گزارش فروش"]["A1"].value, "گزارش فروش روزانه")
+
+        pdf_response = self.client.get(report_url, {"period": "daily", "export": "pdf"})
+        self.assertEqual(pdf_response.status_code, 200)
+        self.assertEqual(pdf_response["Content-Type"], "application/pdf")
+        self.assertTrue(pdf_response.content.startswith(b"%PDF"))
+
+    def test_staff_report_routes(self):
+        response = self.client.get(reverse("orders:sales_report"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Latte")
+
+        response = self.client.get(reverse("orders:export_sales_excel"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )

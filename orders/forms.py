@@ -21,6 +21,8 @@ class ReservationForm(forms.ModelForm):
 
 
 class OrderCreateForm(forms.ModelForm):
+    def clean_phone(self):
+        return self.cleaned_data["phone"].strip()
     class Meta:
         model = Order
         fields = ["first_name", "last_name", "phone", "address"]

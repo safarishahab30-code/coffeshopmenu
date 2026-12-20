@@ -12,7 +12,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
 from django.http import JsonResponse
 
-from .models import MenuCategory, MenuItem, Order, OrderItem, HeroSlide, CafeSettings, Reservation
+from .models import MenuCategory, MenuItem, Order, OrderItem, HeroSlide, CafeSettings, Reservation, Customer
 from .cart import Cart
 from .forms import CartAddProductForm, OrderCreateForm, ReservationForm
 
@@ -31,7 +31,6 @@ def home(request):
         'cafe_settings': cafe_settings,
     }
     return render(request, 'home.html', context)
-
 
 @require_POST
 def cart_add(request, product_id):
@@ -112,8 +111,17 @@ def _checkout(request):
             form.add_error(None, "این میز در دسترس نیست. لطفاً دوباره انتخاب کنید.")
         if form.is_valid():
             order = form.save(commit=False)
+            customer, _ = Customer.objects.get_or_create(
+                phone=order.phone,
+                defaults={"first_name": order.first_name, "last_name": order.last_name or ""},
+            )
+            customer.first_name = order.first_name
+            customer.last_name = order.last_name or ""
+            customer.save(update_fields=["first_name", "last_name"])
+            order.customer = customer
             order.table_number = "نامشخص / بیرون‌بر" if number == "takeaway" else f"میز {int(number)}"
             order.save()
+            order_total = 0
             for item in items:
                 OrderItem.objects.create(
                     order=order,
@@ -121,6 +129,12 @@ def _checkout(request):
                     price=item["price"],
                     quantity=item["quantity"],
                 )
+                order_total += item["price"] * item["quantity"]
+            customer.order_count += 1
+            customer.total_spent += order_total
+            customer.first_order_at = customer.first_order_at or order.created_at
+            customer.last_order_at = order.created_at
+            customer.save(update_fields=["order_count", "total_spent", "first_order_at", "last_order_at"])
             cart.clear()
             return render(request, "orders/order_created.html", {"order": order})
     else:
@@ -317,3 +331,95 @@ def resolve_waiter_call_api(request, call_id):
         return JsonResponse({'status': 'ok'})
     except WaiterCall.DoesNotExist:
         return JsonResponse({'status': 'error', 'message': 'یافت نشد'}, status=404)
+# -------------------------------------------------------------------------
+# قابلیت‌های جدید: چاپ فاکتور و گزارش فروش اکسل و داشبورد مدیریتی
+# -------------------------------------------------------------------------
+from django.db.models import Sum, F
+from django.http import HttpResponse
+
+@staff_member_required
+def order_invoice(request, order_id):
+    """
+    چاپ فاکتور استاندارد فیش کافه (قابل پرینت روی رول حرارتی یا A5)
+    """
+    order = get_object_or_404(Order.objects.prefetch_related('items__menu_item'), id=order_id)
+    cafe_settings = CafeSettings.load()
+    return render(request, "orders/invoice.html", {
+        "order": order,
+        "cafe_settings": cafe_settings,
+    })
+
+@staff_member_required
+def sales_report(request):
+    """
+    داشبورد گزارش فروش روزانه، ماهانه و فیلتر بر اساس بازه تاریخ و ساعت
+    """
+    now = timezone.localtime()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    # دریافت پارامترهای فیلتر ساعت از درخواست GET
+    start_hour = request.GET.get('start_hour')
+    end_hour = request.GET.get('end_hour')
+
+    # سفارش‌های تسویه‌شده و بدون وضعیت لغوشده
+    valid_orders = Order.objects.filter(paid=True).exclude(status='cancelled')
+
+    # اعمال فیلتر ساعتی در صورت وجود
+    if start_hour and start_hour.isdigit():
+        valid_orders = valid_orders.filter(created_at__hour__gte=int(start_hour))
+    if end_hour and end_hour.isdigit():
+        valid_orders = valid_orders.filter(created_at__hour__lte=int(end_hour))
+
+    # فروش امروز
+    today_orders = valid_orders.filter(created_at__gte=today_start)
+    today_count = today_orders.count()
+    today_sales = sum(o.get_total_cost() for o in today_orders)
+
+    # فروش ماه جاری
+    month_orders = valid_orders.filter(created_at__gte=month_start)
+    month_count = month_orders.count()
+    month_sales = sum(o.get_total_cost() for o in month_orders)
+
+    # ۵ آیتم پرفروش کل
+    top_items = (
+        OrderItem.objects.filter(order__in=valid_orders)
+        .values('menu_item__name')
+        .annotate(total_qty=Sum('quantity'), total_amount=Sum(F('price') * F('quantity')))
+        .order_by('-total_qty')[:5]
+    )
+
+    # ۱۰ سفارش اخیر برای نمایش در جدول
+    recent_orders = valid_orders.order_by('-created_at')[:10]
+
+    context = {
+        'today_sales': today_sales,
+        'today_count': today_count,
+        'month_sales': month_sales,
+        'month_count': month_count,
+        'top_items': top_items,
+        'recent_orders': recent_orders,
+        'start_hour': start_hour,
+        'end_hour': end_hour,
+    }
+    return render(request, "orders/sales_report.html", context)
+
+@staff_member_required
+def export_sales_excel(request):
+    """
+    خروجی فایل اکسل (.xlsx) گزارش فروش روزانه ماه جاری
+    """
+    from .reports import export_xlsx, get_report_data
+
+    today = timezone.localdate()
+    data = get_report_data(
+        period="daily",
+        start_date=today.replace(day=1),
+        end_date=today,
+    )
+    response = HttpResponse(
+        export_xlsx(data),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = f'attachment; filename="sales-report-{today:%Y%m%d}.xlsx"'
+    return response

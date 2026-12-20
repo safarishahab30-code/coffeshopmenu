@@ -57,12 +57,35 @@ class HeroSlide(models.Model):
         return self.title or f"اسلاید #{self.id}"
 
 
+class Customer(models.Model):
+    first_name = models.CharField(max_length=50)
+    last_name = models.CharField(max_length=50, blank=True)
+    phone = models.CharField(max_length=15, unique=True)
+    order_count = models.PositiveIntegerField(default=0)
+    total_spent = models.PositiveBigIntegerField(default=0)
+    first_order_at = models.DateTimeField(null=True, blank=True)
+    last_order_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-last_order_at", "-created_at"]
+        verbose_name = "مشتری باشگاه مشتریان"
+        verbose_name_plural = "باشگاه مشتریان"
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}".strip() + f" - {self.phone}"
+
+
 class Order(models.Model):
+    customer = models.ForeignKey(
+        Customer, on_delete=models.SET_NULL, related_name="orders",
+        null=True, blank=True, verbose_name="مشتری",
+    )
     STATUS_CHOICES = [
-        ('pending', 'در انتظار بررسی'),
+        ('pending', 'جدید'),
         ('preparing', 'در حال آماده‌سازی'),
-        ('served', 'تحویل داده شده (روی میز)'),
-        ('completed', 'تسویه و بسته شده (میز خالی شد)'),
+        ('served', 'آماده'),
+        ('completed', 'تسویه‌شده'),
         ('cancelled', 'لغو شده'),
     ]
 
@@ -90,6 +113,9 @@ class Order(models.Model):
 
     def get_total_cost(self):
         return sum(item.get_cost() for item in self.items.all())
+
+    def get_total_cost_display(self):
+        return f"{self.get_total_cost():,}"
 
 
 class OrderItem(models.Model):
@@ -119,6 +145,12 @@ class OrderItem(models.Model):
             price = getattr(self.menu_item, 'price', 0) or 0
         quantity = self.quantity or 0
         return price * quantity
+
+    def get_cost_display(self):
+        return f"{self.get_cost():,}"
+
+    def get_price_display(self):
+        return f"{self.price:,}"
 
 
 class CafeSettings(models.Model):

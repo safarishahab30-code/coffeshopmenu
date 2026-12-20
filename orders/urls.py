@@ -27,4 +27,8 @@ urlpatterns = [
     path('api/call-waiter/', views.call_waiter_api, name='call_waiter_api'),
     path('api/waiter-calls/live/', views.waiter_calls_live_api, name='waiter_calls_live_api'),
     path('api/waiter-calls/<int:call_id>/resolve/', views.resolve_waiter_call_api, name='resolve_waiter_call_api'),
+    path('order/<int:order_id>/invoice/', views.order_invoice, name='order_invoice'),
+    path('reports/sales/', views.sales_report, name='sales_report'),
+    path('reports/sales/excel/', views.export_sales_excel, name='export_sales_excel'),
+
 ]

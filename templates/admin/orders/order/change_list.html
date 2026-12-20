@@ -1,10 +1,91 @@
-﻿{% extends "admin/change_list.html" %}
+{% extends "admin/change_list.html" %}
 
 {% block object-tools-items %}
+  <li>
+    <a href="{% url 'admin:orders_order_sales_report' %}" style="background-color: #15803d; color: #ffffff; font-weight: bold; border-radius: 6px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+      <span>📊 گزارش فروش</span>
+    </a>
+  </li>
   <li>
     <a href="/tables/" target="_blank" style="background-color: #2563eb; color: #ffffff; font-weight: bold; border-radius: 6px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
       <span>☕ مشاهده داشبورد زنده میزها</span>
     </a>
   </li>
   {{ block.super }}
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(";").shift();
+        return "";
+    }
+
+    const csrfToken = getCookie("csrftoken")
+        || document.querySelector("input[name=csrfmiddlewaretoken]")?.value
+        || "";
+    const statusOptions = [
+        {value: "pending", label: "جدید"},
+        {value: "preparing", label: "در حال آماده‌سازی"},
+        {value: "served", label: "آماده"},
+        {value: "completed", label: "تسویه‌شده"},
+        {value: "cancelled", label: "لغو شده"},
+    ];
+
+    document.querySelectorAll("#result_list tbody tr").forEach(function (row) {
+        const badge = row.querySelector("[data-order-id]");
+        if (!badge) return;
+
+        const cell = badge.closest("td");
+        if (!cell) return;
+
+        const wrapper = document.createElement("div");
+        wrapper.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:6px;";
+
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", "تغییر وضعیت سفارش");
+        select.style.cssText = "padding:3px 5px;border:1px solid #d1d5db;border-radius:5px;font:inherit;font-size:11px;background:#fff;";
+        statusOptions.forEach(function (option) {
+            const element = document.createElement("option");
+            element.value = option.value;
+            element.textContent = option.label;
+            if (option.value === badge.dataset.status) element.selected = true;
+            select.appendChild(element);
+        });
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "ثبت";
+        button.style.cssText = "padding:3px 8px;border:0;border-radius:5px;background:#176452;color:#fff;font:inherit;font-size:11px;cursor:pointer;";
+        button.onclick = async function () {
+            button.disabled = true;
+            button.textContent = "…";
+            try {
+                const response = await fetch(badge.dataset.statusUrl, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrfToken,
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    body: new URLSearchParams({status: select.value}),
+                });
+                const result = await response.json();
+                if (!response.ok || !result.ok) throw new Error(result.error || "خطا");
+                window.location.reload();
+            } catch (error) {
+                button.disabled = false;
+                button.textContent = "ثبت";
+                window.alert(error.message || "تغییر وضعیت انجام نشد.");
+            }
+        };
+
+        wrapper.append(select, button);
+        cell.appendChild(wrapper);
+    });
+});
+</script>
 {% endblock %}
