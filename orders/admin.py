@@ -15,8 +15,17 @@ from .models import (
 # -------------------------------------------------------------
 # ۱. مدیریت دسته‌بندی‌های منو
 # -------------------------------------------------------------
+class MenuHistoryAdmin(admin.ModelAdmin):
+    def get_deleted_objects(self, objs, request):
+        deleted, counts, permissions, protected = super().get_deleted_objects(objs, request)
+        items = OrderItem.objects.filter(**{self.history_lookup: objs})
+        protected.extend(str(item) for item in items.select_related("menu_item"))
+        return deleted, counts, permissions, protected
+
+
 @admin.register(MenuCategory)
-class MenuCategoryAdmin(admin.ModelAdmin):
+class MenuCategoryAdmin(MenuHistoryAdmin):
+    history_lookup = "menu_item__category__in"
     list_display = ('name', 'sort_order', 'is_active')
     list_editable = ('sort_order', 'is_active')
     search_fields = ('name',)
@@ -27,7 +36,8 @@ class MenuCategoryAdmin(admin.ModelAdmin):
 # ۲. مدیریت آیتم‌های منو
 # -------------------------------------------------------------
 @admin.register(MenuItem)
-class MenuItemAdmin(admin.ModelAdmin):
+class MenuItemAdmin(MenuHistoryAdmin):
+    history_lookup = "menu_item__in"
     list_display = ('name', 'category', 'price_display', 'is_active', 'is_featured', 'sort_order')
     list_editable = ('is_active', 'is_featured', 'sort_order')
     list_filter = ('category', 'is_active', 'is_featured')
@@ -114,9 +124,9 @@ class OrderAdmin(admin.ModelAdmin):
 
     @admin.display(description="وضعیت پرداخت")
     def paid_badge(self, obj):
-        if obj.paid:
-            return format_html('<span style="color: #16a34a; font-weight: bold;">✔ تسویه‌شده</span>')
-        return format_html('<span style="color: #dc2626; font-weight: bold;">✖ تسویه‌نشده</span>')
+        return format_html('<span style="color: {}; font-weight: bold;">{}</span>',
+                           "#16a34a" if obj.paid else "#dc2626",
+                           "✔ تسویه‌شده" if obj.paid else "✖ تسویه‌نشده")
 
     @admin.display(description="مبلغ کل سفارش")
     def total_cost_display(self, obj):

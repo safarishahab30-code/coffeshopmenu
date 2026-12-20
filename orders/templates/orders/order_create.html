@@ -3,104 +3,186 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>تکمیل و ثبت سفارش | کافه دنج</title>
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
     <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background-color: #fcfbfa;
+            color: #2d231e;
+        }
         .checkout-hero {
             background: linear-gradient(135deg, #754b35 0%, #4a2e1f 100%);
             color: #f7f3ed;
-            padding: 30px 20px;
-            border-radius: 0 0 24px 24px;
-            box-shadow: 0 10px 30px rgba(117, 75, 53, 0.2);
+            padding: 20px 16px;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 8px 24px rgba(117, 75, 53, 0.15);
+        }
+        .header-content {
+            max-width: 900px;
+            margin-inline: auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-back {
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+        .btn-back:hover {
+            background: rgba(255,255,255,0.28);
+        }
+        .checkout-layout {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 24px;
+            align-items: start;
+        }
+        .card-box {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.04);
+            border: 1px solid #f2ece6;
         }
         .form-control {
             width: 100%;
-            padding: 12px 16px;
-            border: 1px solid #e6ded3;
-            border-radius: 12px;
+            padding: 12px 14px;
+            border: 1px solid #e2d9cd;
+            border-radius: 10px;
             font-size: 14px;
             background: #fff;
             color: #2d231e;
-            box-sizing: border-box;
             outline: none;
             transition: border-color 0.2s;
             font-family: inherit;
         }
         .form-control:focus {
             border-color: #754b35;
+            box-shadow: 0 0 0 3px rgba(117, 75, 53, 0.1);
         }
         .btn-primary-cafe {
             background: #754b35;
             color: #fff;
-            padding: 14px 24px;
+            padding: 14px 20px;
             border-radius: 12px;
             font-weight: 700;
             text-decoration: none;
-            display: inline-block;
-            transition: background 0.2s;
-            border: none;
-            cursor: pointer;
+            display: block;
             width: 100%;
             text-align: center;
             font-size: 16px;
             font-family: inherit;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(117, 75, 53, 0.25);
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-primary-cafe:active {
+            transform: scale(0.99);
         }
         .btn-primary-cafe:hover {
             background: #5c3b29;
         }
+
+        /* واکنش‌گرایی اختصاصی موبایل (زیر ۷۶۸ پیکسل) */
+        @media (max-width: 768px) {
+            .checkout-hero {
+                padding: 16px 14px;
+            }
+            .header-content {
+                flex-direction: column-reverse;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .btn-back {
+                align-self: flex-start;
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+            .checkout-layout {
+                grid-template-columns: 1fr; /* تبدیل دو ستون به یک ستون کامل */
+                gap: 16px;
+            }
+            /* در موبایل، خلاصه فاکتور اول دیده شود، سپس فرم اطلاعات و دکمه پرداخت */
+            .order-summary-box {
+                order: 1;
+            }
+            .order-form-box {
+                order: 2;
+            }
+            .card-box {
+                padding: 18px 14px;
+            }
+        }
     </style>
 </head>
-<body style="margin: 0; font-family: system-ui, -apple-system, sans-serif; background-color: #fcfbfa; color: #2d231e;">
+<body>
 
     <header class="checkout-hero">
-        <div class="container" style="max-width: 900px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between;">
+        <div class="header-content">
             <div>
-                <h1 style="margin: 0; font-size: 22px; font-weight: 800;">ثبت نهایی اطلاعات سفارش</h1>
-                <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.85;">لطفاً مشخصات خود را جهت تحویل سفارش وارد کنید</p>
+                <h1 style="margin: 0; font-size: 19px; font-weight: 800;">ثبت نهایی اطلاعات سفارش</h1>
+                <p style="margin: 4px 0 0 0; font-size: 12px; opacity: 0.85;">لطفاً مشخصات خود را جهت تحویل سفارش وارد کنید</p>
             </div>
-            <a href="{% url 'orders:cart_detail' %}" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); padding: 8px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #fff; text-decoration: none;">
+            <a href="{% url 'orders:cart_detail' %}" class="btn-back">
                 ← بازگشت به سبد خرید
             </a>
         </div>
     </header>
 
-    <main class="container" style="max-width: 900px; margin: 40px auto; padding: 0 16px;">
-        <div style="display: grid; grid-template-columns: 1fr 380px; gap: 30px; align-items: start;">
+    <main style="max-width: 900px; margin: 20px auto 40px auto; padding: 0 14px;">
+        <div class="checkout-layout">
             
-            <!-- فرم ورود اطلاعات -->
-            <div style="background: #ffffff; border-radius: 16px; padding: 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+            <!-- فرم ورود اطلاعات (شامل دکمه پرداخت) -->
+            <div class="card-box order-form-box">
                 <form method="post">
                     {% csrf_token %}
                     
                     {% if form.non_field_errors %}
-                        <div style="background: #fff0f0; color: #d32f2f; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 13px;">
+                        <div style="background: #fff0f0; color: #d32f2f; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px;">
                             {{ form.non_field_errors }}
                         </div>
                     {% endif %}
 
-                    <div style="display: grid; gap: 20px;">
+                    <div style="display: grid; gap: 16px;">
                         <div>
-                            <label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">نام:</label>
+                            <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #4a2e1f;">نام:</label>
                             {{ form.first_name }}
                             {{ form.first_name.errors }}
                         </div>
 
                         <div>
-                            <label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">نام خانوادگی:</label>
+                            <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #4a2e1f;">نام خانوادگی:</label>
                             {{ form.last_name }}
                             {{ form.last_name.errors }}
                         </div>
 
                         <div>
-                            <label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">شماره تماس:</label>
+                            <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #4a2e1f;">شماره تماس:</label>
                             {{ form.phone }}
                             {{ form.phone.errors }}
                         </div>
 
                         <!-- انتخاب میز خالی یا بیرون‌بر -->
                         <div>
-                            <label for="table_number" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #4a2e1f;">
+                            <label for="table_number" style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #4a2e1f;">
                                 انتخاب شماره میز یا نوع سفارش:
                             </label>
                             <select name="table_number" id="table_number" class="form-control" required style="cursor: pointer;">
@@ -115,30 +197,33 @@
                         </div>
 
                         <div style="margin-top: 10px;">
-                            <button type="submit" class="btn-primary-cafe">پرداخت و ثبت نهایی سفارش</button>
+                            <button type="submit" class="btn-primary-cafe">ثبت نهایی سفارش</button>
                         </div>
                     </div>
                 </form>
             </div>
 
-            <!-- خلاصه فاکتور کنار فرم -->
-            <div style="background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
-                <h3 style="margin: 0 0 16px 0; font-size: 16px; font-weight: 800; border-bottom: 1px solid #f3efe9; padding-bottom: 12px;">خلاصه سفارش شما</h3>
-                <div style="display: grid; gap: 12px; max-height: 250px; overflow-y: auto; margin-bottom: 16px;">
+            <!-- خلاصه فاکتور -->
+            <div class="card-box order-summary-box">
+                <h3 style="margin: 0 0 14px 0; font-size: 15px; font-weight: 800; border-bottom: 1px solid #f3efe9; padding-bottom: 10px; color: #2d231e;">
+                    خلاصه سفارش شما
+                </h3>
+                <div style="display: grid; gap: 10px; max-height: 220px; overflow-y: auto; margin-bottom: 14px; padding-left: 4px;">
                     {% for item in cart %}
                         <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5c504a;">
                             <span>{{ item.product.name }} (×{{ item.quantity }})</span>
-                            <span style="font-weight: 600;">{{ item.total_price }} تومان</span>
+                            <span style="font-weight: 700;">{{ item.total_price }} تومان</span>
                         </div>
                     {% endfor %}
                 </div>
-                <div style="border-top: 1px solid #f3efe9; padding-top: 16px; display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-size: 14px; font-weight: 700; color: #8c827b;">مجموع کل:</span>
-                    <span style="font-size: 18px; font-weight: 800; color: #754b35;">{{ cart.get_total_price }} تومان</span>
+                <div style="border-top: 1px solid #f3efe9; padding-top: 14px; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 13px; font-weight: 700; color: #8c827b;">مجموع کل:</span>
+                    <span style="font-size: 17px; font-weight: 800; color: #754b35;">{{ cart.get_total_price }} تومان</span>
                 </div>
             </div>
 
         </div>
     </main>
+
 </body>
 </html>

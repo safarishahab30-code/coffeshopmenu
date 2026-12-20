@@ -1,6 +1,6 @@
 @echo off
 title Cafe Menu Server
-cd /d "C:\cafemenu"
+cd /d "%~dp0" || exit /b 1
 
 echo Checking and Activating Virtual Environment...
 if exist ".venv\Scripts\activate.bat" (

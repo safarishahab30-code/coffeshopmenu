@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -94,6 +95,7 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
+            position: relative;
         }
 
         .table-card:hover {
@@ -111,6 +113,19 @@
             border-right: 4px solid var(--accent-pending);
         }
 
+        /* استایل حالت فراخوانی فعال برای میز */
+        .table-card.calling-waiter {
+            border-color: var(--accent-danger) !important;
+            background-color: #3b181b !important;
+            animation: pulse-border 1.2s infinite;
+        }
+
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
         .table-title {
             font-weight: bold;
             font-size: 1.05rem;
@@ -125,6 +140,17 @@
             display: inline-block;
             background: var(--accent-pending);
             color: #000;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        .badge-calling {
+            display: inline-block;
+            background: var(--accent-danger);
+            color: #fff;
             padding: 2px 8px;
             border-radius: 12px;
             font-size: 0.75rem;
@@ -238,6 +264,37 @@
             margin-top: 80px;
             font-size: 1rem;
         }
+
+        /* کارت‌های هشدار صدا زدن کافه‌من در گوشه پایین */
+        #waiter-alerts-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 10px;
+            max-width: 330px;
+            width: calc(100% - 40px);
+            pointer-events: none;
+        }
+
+        .alert-card-item {
+            pointer-events: auto;
+            background: #1e1b1b;
+            color: #f8fafc;
+            padding: 14px 16px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            direction: rtl;
+            border: 2px solid var(--accent-danger);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-40px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
     </style>
 </head>
 <body>
@@ -278,7 +335,6 @@
                             </div>
                         </div>
 
-                        <!-- جدول آیتم‌های سفارش -->
                         <table class="order-items-table">
                             <thead>
                                 <tr>
@@ -300,7 +356,6 @@
                             </tbody>
                         </table>
 
-                        <!-- جمع کل و دکمه‌های کنترل وضعیت کافه‌من -->
                         <div class="order-footer">
                             <div>
                                 <strong>مبلغ کل:</strong> 
@@ -310,7 +365,6 @@
                                 </span>
                             </div>
 
-                            <!-- بخش مدیریت وضعیت برای کافه‌من -->
                             <div class="actions-bar">
                                 {% if order.status == 'pending' %}
                                     <form method="post" action="{% url 'orders:update_order_status' order.id %}">
@@ -321,12 +375,12 @@
                                     </form>
                                 {% endif %}
 
-                                {% if order.status == 'preparing' or order.status == 'pending' %}
+                                {% if order.status == 'preparing' or order.status == 'pending' or order.status == 'served' %}
                                     <form method="post" action="{% url 'orders:update_order_status' order.id %}">
                                         {% csrf_token %}
                                         <input type="hidden" name="status" value="completed">
                                         <input type="hidden" name="table" value="{{ selected_table }}">
-                                        <button type="submit" class="btn-action btn-completed">تحویل داده شد ✔</button>
+                                        <button type="submit" class="btn-action btn-completed">تسویه و بستن سفارش ✔</button>
                                     </form>
                                 {% endif %}
 
@@ -351,10 +405,12 @@
             {% endif %}
         </div>
 
-        <!-- کارت‌های میزها -->
+        <!-- کارت‌های میزها سمت راست (با ویژگی data-table جهت شناسایی دقیق شماره میز) -->
         <div class="tables-sidebar">
             {% for t in tables_data %}
-                <a href="?table={{ t.name }}" class="table-card {% if selected_table == t.name %}active{% endif %} {% if t.has_order %}has-orders{% endif %}">
+                <a href="?table={{ t.name }}"
+                   class="table-card {% if selected_table == t.name %}active{% endif %} {% if t.has_order %}has-orders{% endif %}"
+                   data-table-name="{{ t.name }}">
                     <span class="table-title">{{ t.name }}</span>
                     {% if t.has_order %}
                         <span class="badge-active">{{ t.order_count }} سفارش فعال</span>
@@ -367,126 +423,166 @@
 
     </div>
 
-    <!-- کادر شناور اعلان سفارش جدید -->
-    <div id="orderAlertBanner" style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #10b981; color: #fff; padding: 14px 28px; border-radius: 12px; font-weight: bold; font-size: 1.1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 9999;">
-        🔔 سفارش جدیدی ثبت شد! در حال به‌روزرسانی میزها...
-    </div>
+    <!-- کانتینر نمایش هشدارهای فراخوانی کافه‌من -->
+    <div id="waiter-alerts-panel"></div>
 
     <script>
-let lastOrderCount = null;
+    // مقدار CSRF برای فراخوانی‌های ایجکس
+    const CSRF_TOKEN = '{{ csrf_token }}';
 
-function playDingDongSafe() {
-    try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        const ctx = new AudioContext();
-        if (ctx.state === 'suspended') {
-            ctx.resume();
+    /* --- بخش ۱: پخش آلارم صوتی دو مرحله‌ای مطمئن --- */
+    function playAlertChime() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            if (ctx.state === 'suspended') {
+                ctx.resume();
+            }
+
+            const now = ctx.currentTime;
+
+            // نت اول (فرکانس بالا)
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(880, now); // نت A5
+            gain1.gain.setValueAtTime(0.35, now);
+            gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc1.connect(gain1);
+            gain1.connect(ctx.destination);
+            osc1.start(now);
+            osc1.stop(now + 0.3);
+
+            // نت دوم (هارمونی عمیق‌تر)
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(659.25, now + 0.2); // نت E5
+            gain2.gain.setValueAtTime(0.35, now + 0.2);
+            gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+            osc2.connect(gain2);
+            gain2.connect(ctx.destination);
+            osc2.start(now + 0.2);
+            osc2.stop(now + 0.6);
+
+        } catch (e) {
+            console.warn("پخش صدا به دلیل سیاست مرورگر متوقف شد:", e);
         }
-        
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(800, now);
-        osc.frequency.setValueAtTime(600, now + 0.15);
-
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + 0.5);
-    } catch (e) {
-        console.warn("Autoplay audio blocked or not supported:", e);
     }
-}
 
-async function checkOrders() {
-    try {
-        const response = await fetch('/orders/tables/check-orders/');
-        if (!response.ok) {
-            console.error("Endpoint returned status:", response.status);
-            return;
-        }
-        const data = await response.json();
-        
-        // اگر اولین بار است که چک می‌شود
-        if (lastOrderCount === null) {
-            lastOrderCount = data.total_active_orders || data.count || 0;
-            return;
-        }
-
-        const currentCount = data.total_active_orders || data.count || 0;
-
-        // اگر سفارش جدیدی ثبت شده بود
-        if (currentCount > lastOrderCount) {
-            console.log("سفارش جدید دریافت شد! در حال رفرش...");
-            playDingDongSafe();
+    /* --- بخش ۲: استعلام سفارش‌های جدید --- */
+    const lastOrderCount = {{ active_count }};
+    const lastOrderId = {{ latest_id }};
+    async function checkOrders() {
+        try {
+            const response = await fetch("{% url 'orders:check_new_orders' %}");
+            if (!response.ok) return;
+            const data = await response.json();
             
-            // نمایش بنر و رفرش حتمی بعد از ۱.۵ ثانیه
-            setTimeout(() => {
+            const currentCount = data.total_active_orders || data.count || 0;
+            if (data.latest_id > lastOrderId) {
+                playAlertChime();
+                setTimeout(() => { window.location.reload(); }, 1200);
+            } else if (currentCount !== lastOrderCount || data.latest_id !== lastOrderId) {
                 window.location.reload();
-            }, 1500);
+            }
+        } catch (err) {
+            console.error("خطا در چک سفارشات:", err);
         }
-        lastOrderCount = currentCount;
-    } catch (err) {
-        console.error("Polling error:", err);
     }
-}
 
-// چک کردن هر ۴ ثانیه یک‌بار
-setInterval(checkOrders, 4000);
+    /* --- بخش ۳: سیستم زنده صدا زدن کافه‌من (Waiter Call) --- */
+    let knownCallIds = new Set();
 
-    </script>
-    <script>
-        // تابع زنگوله صوتی
-        function playBellSound() {
-            try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.8);
-                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.8);
-            } catch(e) { console.log(e); }
-        }
-        
-        let lastCallCount = 0;
-        
-        // بررسی هر ۳ ثانیه یک‌بار
-        setInterval(() => {
-            fetch('/orders/api/active-calls/')
-                .then(res => res.json())
-                .then(data => {
-                    const calls = data.calls;
-                    // اگر زنگ جدید آمده بود
-                    if (calls.length > lastCallCount) {
-                        playBellSound();
-                    }
-                    lastCallCount = calls.length;
-        
-                    // چشمک‌زن کردن دکمه میزهای مربوطه
-                    calls.forEach(c => {
-                        // میز متناظر را در صفحه پیدا کن و استایل قرمز یا لرزان بده
-                        const btn = document.querySelector(`[data-table="${c.table_number}"]`);
-                        if(btn) {
-                            btn.style.backgroundColor = '#e74c3c';
-                            btn.style.borderColor = '#ff7675';
+    function checkWaiterCalls() {
+        fetch("{% url 'orders:waiter_calls_live_api' %}")
+        .then(res => {
+            if (!res.ok) throw new Error('Network error');
+            return res.json();
+        })
+        .then(data => {
+            const panel = document.getElementById('waiter-alerts-panel');
+            panel.innerHTML = '';
+
+            // ریست کردن کلاس‌های چشمک‌زن میزها
+            document.querySelectorAll('.table-card').forEach(el => {
+                el.classList.remove('calling-waiter');
+                const callBadge = el.querySelector('.badge-calling');
+                if (callBadge) callBadge.remove();
+            });
+
+            let hasNewAlert = false;
+            const calls = data.calls || [];
+
+            calls.forEach(call => {
+                if (!knownCallIds.has(call.id)) {
+                    hasNewAlert = true;
+                    knownCallIds.add(call.id);
+                }
+
+                // ۱. ایجاد کارت شناور در پایین صفحه
+                const card = document.createElement('div');
+                card.className = 'alert-card-item';
+                card.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong style="color: #f87171; font-size: 1.05rem;">🔔 میز شماره ${call.table_number}</strong>
+                        <span style="font-size: 0.8rem; color: #9ca3af;">${call.time}</span>
+                    </div>
+                    <div style="margin: 6px 0; font-size: 0.9rem; color: #e2e8f0;">
+                        درخواست: <span style="color: #fde047; font-weight: bold;">${call.reason_text}</span>
+                    </div>
+                    <button onclick="resolveCall(${call.id})" style="width: 100%; margin-top: 6px; padding: 7px; background: #ef4444; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s;">
+                        رسیدگی شد ✓
+                    </button>
+                `;
+                panel.appendChild(card);
+
+                // ۲. علامت‌گذاری و قرمز چشمک‌زن کردن دکمه میز مربوطه در ستون کناری
+                // این شرط هم "میز 1" و هم عدد "1" را تشخیص می‌دهد
+                document.querySelectorAll('.table-card').forEach(el => {
+                    const name = el.getAttribute('data-table-name') || '';
+                    if (name === String(call.table_number) || name === `میز ${call.table_number}`) {
+                        el.classList.add('calling-waiter');
+                        if (!el.querySelector('.badge-calling')) {
+                            const badge = document.createElement('span');
+                            badge.className = 'badge-calling';
+                            badge.textContent = `🔔 ${call.reason_text}`;
+                            el.appendChild(badge);
                         }
-                    });
+                    }
                 });
-        }, 3000);
-        </script>
-        
+            });
+
+            // اگر زنگ جدید آمده باشد صدا پخش شود
+            if (hasNewAlert) {
+                playAlertChime();
+            }
+        })
+        .catch(err => console.log('Waiter call poll waiting...'));
+    }
+
+    function resolveCall(callId) {
+        const resolveUrl = "{% url 'orders:resolve_waiter_call_api' 0 %}".replace('/0/', `/${callId}/`);
+        fetch(resolveUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': CSRF_TOKEN,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                checkWaiterCalls(); // رفرش فوری پنل هشدارها
+            }
+        });
+    }
+
+    // زمان‌بندی بررسی منظم
+    setInterval(checkWaiterCalls, 3000);
+    setInterval(checkOrders, 4000);
+    checkWaiterCalls();
+    </script>
 </body>
 </html>

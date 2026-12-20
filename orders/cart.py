@@ -9,6 +9,12 @@ class Cart:
         if not cart:
             cart = self.session["cart"] = {}
         self.cart = cart
+        if cart:
+            available = MenuItem.objects.filter(pk__in=cart, is_active=True, category__is_active=True)
+            valid_ids = {str(pk) for pk in available.values_list("pk", flat=True)}
+            for key in cart.keys() - valid_ids:
+                del cart[key]
+                self.save()
 
     def add(self, product, quantity=1, override_quantity=False):
         product_id = str(product.id)

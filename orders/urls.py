@@ -9,7 +9,8 @@ urlpatterns = [
     path('', views.cart_detail, name='cart_detail'),
     path('add/<int:product_id>/', views.cart_add, name='cart_add'),
     path('remove/<int:item_id>/', views.cart_remove, name='cart_remove'),
-    
+    path('api/check-new-orders/', views.check_new_orders_api, name='check_new_orders'),
+
     # ثبت سفارش
     path('create/', views.order_create, name='order_create'),
     
@@ -23,5 +24,7 @@ urlpatterns = [
     path('api/call-waiter/', views.call_waiter_api, name='call_waiter'),
     path('api/active-calls/', views.active_waiter_calls_api, name='active_calls'),
     path('api/resolve-call/<int:call_id>/', views.resolve_waiter_call_api, name='resolve_call'),
-
+    path('api/call-waiter/', views.call_waiter_api, name='call_waiter_api'),
+    path('api/waiter-calls/live/', views.waiter_calls_live_api, name='waiter_calls_live_api'),
+    path('api/waiter-calls/<int:call_id>/resolve/', views.resolve_waiter_call_api, name='resolve_waiter_call_api'),
 ]

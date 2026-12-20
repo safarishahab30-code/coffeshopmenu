@@ -172,19 +172,20 @@ class Reservation(models.Model):
         return f"رزرو {self.customer_name} برای {self.reservation_date} ساعت {self.reservation_time}"
 class WaiterCall(models.Model):
     REASON_CHOICES = [
-        ('call', 'سفارش / راهنمایی'),
+        ('call', 'سفارش جدید / راهنمایی'),
         ('bill', 'درخواست صورت‌حساب'),
-        ('clean', 'تمیزکاری میز'),
+        ('clean', 'تمیز کردن میز'),
     ]
-    table_number = models.PositiveIntegerField(verbose_name='شماره میز')
-    reason = models.CharField(max_length=20, choices=REASON_CHOICES, default='call', verbose_name='علت')
-    is_resolved = models.BooleanField(default=False, verbose_name='انجام شد؟')
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='زمان ثبت')
+
+    table_number = models.PositiveIntegerField(verbose_name="شماره میز")
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES, default='call', verbose_name="نوع درخواست")
+    is_resolved = models.BooleanField(default=False, verbose_name="رسیدگی شد؟")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="زمان ثبت")
 
     class Meta:
-        verbose_name = 'درخواست ویتر'
-        verbose_name_plural = 'درخواست‌های ویتر'
         ordering = ['-created_at']
+        verbose_name = "فراخوانی کافه‌من"
+        verbose_name_plural = "فراخوانی‌های کافه‌من"
 
     def __str__(self):
         return f"میز {self.table_number} - {self.get_reason_display()}"

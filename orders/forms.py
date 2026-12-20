@@ -1,5 +1,23 @@
 from django import forms
-from .models import Order
+from datetime import datetime
+from django.utils import timezone
+from .models import Order, Reservation
+
+
+class ReservationForm(forms.ModelForm):
+    guests_count = forms.IntegerField(min_value=1, max_value=30)
+
+    class Meta:
+        model = Reservation
+        fields = ["customer_name", "phone", "guests_count", "reservation_date",
+                  "reservation_time", "table_number", "notes"]
+
+    def clean(self):
+        data = super().clean()
+        day, hour = data.get("reservation_date"), data.get("reservation_time")
+        if day and hour and datetime.combine(day, hour) <= timezone.localtime().replace(tzinfo=None):
+            raise forms.ValidationError("زمان رزرو باید در آینده باشد.")
+        return data
 
 
 class OrderCreateForm(forms.ModelForm):

@@ -1,0 +1,124 @@
+{# #gap #}
+<aside id="waiter-panel" dir="rtl">
+    <button type="button" id="waiter-sound">فعال کردن صدای اعلان</button>
+    <details open>
+        <summary>فراخوان کافه‌من</summary>
+        <div id="waiter-items" aria-live="polite"></div>
+    </details>
+    <div role="alert" id="waiter-status"></div>
+</aside>
+<style>
+    #waiter-panel {
+        position: fixed; bottom: 12px; left: 12px; z-index: 1000;
+        max-width: calc(100vw - 52px); max-height: 42vh; overflow: auto;
+        background: var(--body-bg); color: var(--body-fg); padding: 12px;
+        border: 1px solid var(--hairline-color); border-radius: 10px;
+        box-shadow: 0 3px 16px #0003; font-size: 14px;
+    }
+    #waiter-panel summary { cursor: pointer; padding-top: 6px; font-weight: bold; }
+    #waiter-panel button { cursor: pointer; font: inherit; padding: 5px 9px;
+        border: none; border-radius: 5px; background: #176452; color: white; }
+    #waiter-items > div { padding-top: 10px; }
+    #waiter-items button { margin-right: 8px; }
+</style>
+<script>
+(() => {
+    const panel = document.getElementById('waiter-panel');
+    const items = panel.querySelector('#waiter-items');
+    const status = panel.querySelector('#waiter-status');
+    const sound = panel.querySelector('#waiter-sound');
+    let audio, previousIds, timer;
+    let latestId = 0;
+    let generation = 0;
+
+    function ring() {
+        if (!audio || audio.state !== 'running') return;
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+        volume.gain.value = 0.25;
+        volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.8);
+        tone.frequency.value = 880;
+        tone.connect(volume).connect(audio.destination);
+        tone.start();
+        tone.stop(audio.currentTime + 0.8);
+    }
+    sound.onclick = async () => {
+        try {
+            if (audio && audio.state === 'running') {
+                await audio.suspend();
+                sound.textContent = 'فعال کردن صدای اعلان';
+                return;
+            }
+            if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+            await audio.resume();
+            ring();
+            sound.textContent = 'قطع صدای اعلان';
+        } catch {
+            sound.textContent = 'پخش صدا ممکن نیست';
+        }
+    };
+
+    async function api(url, options = {}) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        try {
+            const response = await fetch(url, {...options, cache: 'no-store', signal: controller.signal});
+            if (!response.ok) throw new Error();
+            return await response.json();
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
+    function addCall(call) {
+        const row = document.createElement('div');
+        row.textContent = `میز ${call.table_number} · ${call.reason_text} · ${call.time}`;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'رسیدگی شد';
+        button.onclick = async () => {
+            button.disabled = true;
+            try {
+                const url = "{% url 'orders:resolve_waiter_call_api' 0 %}".replace('/0/', `/${call.id}/`);
+                const result = await api(url, {
+                    method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'}
+                });
+                if (result.status !== 'ok') throw new Error();
+                refresh();
+            } catch {
+                button.disabled = false;
+                button.textContent = 'خطا؛ تلاش مجدد';
+            }
+        };
+        row.append(button);
+        items.append(row);
+    }
+
+    async function refresh() {
+        clearTimeout(timer);
+        const current = ++generation;
+        try {
+            const {calls} = await api("{% url 'orders:waiter_calls_live_api' %}");
+            if (current !== generation) return;
+            status.textContent = '';
+            const ids = calls.map(call => call.id).join(',');
+            if (ids === previousIds) return;
+            items.replaceChildren();
+            calls.forEach(addCall);
+            panel.querySelector('summary').textContent = 'فراخوان کافه‌من: ' + calls.length;
+            previousIds = ids;
+            if (calls.length && calls[0].id > latestId) {
+                latestId = calls[0].id;
+                panel.querySelector('details').open = true;
+                panel.scrollTop = 0;
+                ring();
+            }
+        } catch {
+            if (current === generation) status.textContent = 'دریافت فراخوان‌ها قطع شد؛ در حال تلاش مجدد…';
+        } finally {
+            if (current === generation) timer = setTimeout(refresh, 3000);
+        }
+    }
+    refresh();
+})();
+</script>

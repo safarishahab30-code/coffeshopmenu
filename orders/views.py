@@ -2,8 +2,11 @@
 import re
 from urllib.parse import urlencode
 from django.db import transaction
+from django.db.models import Prefetch
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
+from .models import WaiterCall
 from django.views.decorators.http import require_POST
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
@@ -11,13 +14,14 @@ from django.http import JsonResponse
 
 from .models import MenuCategory, MenuItem, Order, OrderItem, HeroSlide, CafeSettings, Reservation
 from .cart import Cart
-from .forms import CartAddProductForm, OrderCreateForm
+from .forms import CartAddProductForm, OrderCreateForm, ReservationForm
 
 
 def home(request):
-    categories = MenuCategory.objects.filter(is_active=True)
+    menu = MenuItem.objects.filter(is_active=True, category__is_active=True)
+    categories = MenuCategory.objects.filter(is_active=True).prefetch_related(Prefetch("items", queryset=menu))
     slides = HeroSlide.objects.filter(is_active=True)
-    featured_items = MenuItem.objects.filter(is_active=True, is_featured=True)
+    featured_items = menu.filter(is_featured=True)
     cafe_settings = CafeSettings.load()
     
     context = {
@@ -32,15 +36,17 @@ def home(request):
 @require_POST
 def cart_add(request, product_id):
     cart = Cart(request)
-    product = get_object_or_404(MenuItem, id=product_id)
+    product = get_object_or_404(MenuItem, id=product_id, is_active=True, category__is_active=True)
     
     form = CartAddProductForm(request.POST)
     if form.is_valid():
         quantity = form.cleaned_data['quantity']
         override = form.cleaned_data['override']
-    else:
+    elif 'quantity' not in request.POST:
         quantity = 1
         override = False
+    else:
+        return redirect('orders:cart_detail')
 
     cart.add(
         product=product,
@@ -74,7 +80,17 @@ def cart_detail(request):
 
 
 def order_create(request):
+    if request.method == "POST":
+        with transaction.atomic():
+            return _checkout(request)
+    return _checkout(request)
+
+
+def _checkout(request):
     cart = Cart(request)
+    items = list(cart)
+    if not items:
+        return redirect("orders:cart_detail")
     
     # میزهایی که هنوز سر میز نشسته‌اند (pending, preparing یا served)
     active_orders = Order.objects.filter(status__in=["pending", "preparing", "served"])
@@ -90,34 +106,21 @@ def order_create(request):
 
     if request.method == "POST":
         form = OrderCreateForm(request.POST)
+        selected = request.POST.get("table_number") or request.session.get("table_number", "")
+        number = str(selected).removeprefix("میز").strip()
+        if number != "takeaway" and not (len(number) <= 2 and number.isdecimal() and int(number) in available_tables):
+            form.add_error(None, "این میز در دسترس نیست. لطفاً دوباره انتخاب کنید.")
         if form.is_valid():
-            with transaction.atomic():
-                order = form.save(commit=False)
-                
-                # خواندن شماره میز انتخابی
-                selected_table = request.POST.get("table_number") or request.session.get("table_number", "")
-                selected_table = str(selected_table).strip()
-                
-                clean_table = selected_table.replace("میز", "").strip()
-                
-                if clean_table and clean_table.isdigit():
-                    order.table_number = f"میز {clean_table}"
-                elif "بیرون" in selected_table or clean_table.lower() == "takeaway":
-                    order.table_number = "نامشخص / بیرون‌بر"
-                elif clean_table:
-                    order.table_number = f"میز {clean_table}"
-                else:
-                    order.table_number = "نامشخص / بیرون‌بر"
-                
-                order.save()
-                
-                for item in cart:
-                    OrderItem.objects.create(
-                        order=order,
-                        menu_item=item["product"],
-                        price=item["price"],
-                        quantity=item["quantity"],
-                    )
+            order = form.save(commit=False)
+            order.table_number = "نامشخص / بیرون‌بر" if number == "takeaway" else f"میز {int(number)}"
+            order.save()
+            for item in items:
+                OrderItem.objects.create(
+                    order=order,
+                    menu_item=item["product"],
+                    price=item["price"],
+                    quantity=item["quantity"],
+                )
             cart.clear()
             return render(request, "orders/order_created.html", {"order": order})
     else:
@@ -154,7 +157,7 @@ def tables_dashboard(request):
         order_num = re.findall(r'\d+', raw)
         
         if target_num and order_num:
-            return target_num[0] == order_num[0]
+            return int(target_num[0]) == int(order_num[0])
         return raw == target_table
 
     tables_data = []
@@ -163,7 +166,7 @@ def tables_dashboard(request):
         tables_data.append({
             "name": tbl,
             "has_order": len(tbl_orders) > 0,
-            "active_orders_count": len(tbl_orders),
+            "order_count": len(tbl_orders),
             "orders": tbl_orders,
         })
 
@@ -175,6 +178,8 @@ def tables_dashboard(request):
         "tables_data": tables_data,
         "selected_table": selected_table,
         "displayed_orders": displayed_orders,
+        "active_count": len(active_orders),
+        "latest_id": max((order.id for order in active_orders), default=0),
     }
     return render(request, "orders/tables_dashboard.html", context)
 
@@ -219,59 +224,96 @@ def check_new_orders(request):
 def reserve_table(request):
     """ثبت درخواست رزرو میز توسط مشتری از منو"""
     if request.method == "POST":
-        customer_name = request.POST.get("customer_name", "").strip()
-        phone = request.POST.get("phone", "").strip()
-        guests_count = request.POST.get("guests_count", 2)
-        reservation_date = request.POST.get("reservation_date")
-        reservation_time = request.POST.get("reservation_time")
-        table_number = request.POST.get("table_number", "").strip()
-        notes = request.POST.get("notes", "").strip()
-
-        if customer_name and phone and reservation_date and reservation_time:
-            Reservation.objects.create(
-                customer_name=customer_name,
-                phone=phone,
-                guests_count=guests_count,
-                reservation_date=reservation_date,
-                reservation_time=reservation_time,
-                table_number=table_number,
-                notes=notes
-            )
+        form = ReservationForm(request.POST)
+        if form.is_valid():
+            reservation = form.save()
             return render(request, "orders/reservation_success.html", {
-                "name": customer_name,
-                "date": reservation_date,
-                "time": reservation_time,
-                "table": table_number,
+                "name": reservation.customer_name,
+                "date": reservation.reservation_date.isoformat(),
+                "time": reservation.reservation_time.strftime("%H:%M"),
+                "table": reservation.table_number or "",
             })
-        else:
-            messages.error(request, "لطفاً تمام فیلدهای ضروری رزرو را تکمیل فرمایید.")
+        messages.error(request, "اطلاعات رزرو را بررسی کنید. زمان باید در آینده و تعداد نفرات بین ۱ تا ۳۰ باشد.")
 
     return render(request, "orders/reserve_table.html")
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST, require_GET
-from .models import WaiterCall
 
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-from .models import WaiterCall
-
-@csrf_exempt
-def call_waiter_api(request):
-    """ثبت درخواست صدا زدن توسط مشتری"""
-    if request.method == "POST":
-        table = request.POST.get("table_number") or request.GET.get("table")
-        if table:
-            WaiterCall.objects.create(table_number=table)
-            return JsonResponse({"status": "ok", "message": "کافه‌من مطلع شد"})
-    return JsonResponse({"status": "error"}, status=400)
-
+@staff_member_required
 def active_waiter_calls_api(request):
-    """دریافت زنگ‌های فعال توسط داشبورد کافه‌من"""
     calls = WaiterCall.objects.filter(is_resolved=False).values("id", "table_number", "created_at")
     return JsonResponse({"calls": list(calls)})
 
-@csrf_exempt
+@staff_member_required
+def check_new_orders_api(request):
+    last_order_id = request.GET.get('last_id', '0')
+    if not last_order_id.isdecimal() or len(last_order_id) > 18:
+        return JsonResponse({'status': 'error'}, status=400)
+    # بررسی اینکه آیا سفارشی با آی‌دی بزرگتر از آخرین سفارش ثبت شده یا نه
+    new_orders = Order.objects.filter(id__gt=last_order_id).order_by('-created_at')
+
+    orders_data = []
+    for order in new_orders:
+        orders_data.append({
+            'id': order.id,
+            'customer': f"{order.first_name} {order.last_name}",
+            'table': order.table_number if hasattr(order, 'table_number') else order.address,
+            'total': getattr(order, 'get_total_cost', lambda: 0)(),
+            'status': order.status if hasattr(order, 'status') else 'ثبت شده'
+        })
+
+    return JsonResponse({
+        'has_new': bool(orders_data),
+        'orders': orders_data
+    })
+
+@require_POST
+def call_waiter_api(request):
+    """ثبت درخواست فراخوانی از سمت مشتری"""
+    table_number = request.POST.get('table_number')
+    reason = request.POST.get('reason', 'call')
+
+    if not table_number or not table_number.isdecimal() or len(table_number) > 2 or not 1 <= int(table_number) <= 10:
+        return JsonResponse({'status': 'error', 'message': 'شماره میز الزامی است.'}, status=400)
+    if reason not in dict(WaiterCall.REASON_CHOICES):
+        return JsonResponse({'status': 'error', 'message': 'درخواست نامعتبر است.'}, status=400)
+
+    call = WaiterCall.objects.create(
+        table_number=table_number,
+        reason=reason
+    )
+    return JsonResponse({
+        'status': 'ok',
+        'message': f'درخواست میز {call.table_number} ثبت شد.',
+        'call_id': call.id
+    })
+
+
+#gap
+@staff_member_required
+def waiter_calls_live_api(request):
+    """ارسال آخرین فراخوانی‌های رسیدگی‌نشده به پنل باریستا/صندوق"""
+    #gap
+    unresolved_calls = WaiterCall.objects.filter(is_resolved=False).order_by('-id')
+    data = []
+    for c in unresolved_calls:
+        data.append({
+            'id': c.id,
+            'table_number': c.table_number,
+            'reason_text': c.get_reason_display(),
+            #gap
+            'time': timezone.localtime(c.created_at).strftime('%H:%M:%S'),
+        })
+    return JsonResponse({'calls': data})
+
+
+#gap
+@staff_member_required
+@require_POST
 def resolve_waiter_call_api(request, call_id):
-    """خاموش کردن زنگ توسط کافه‌من بعد از رسیدگی"""
-    WaiterCall.objects.filter(id=call_id).update(is_resolved=True)
-    return JsonResponse({"status": "ok"})
+    """تغییر وضعیت درخواست به 'رسیدگی شد' توسط کافه‌دار"""
+    try:
+        call = WaiterCall.objects.get(id=call_id)
+        call.is_resolved = True
+        call.save()
+        return JsonResponse({'status': 'ok'})
+    except WaiterCall.DoesNotExist:
+        return JsonResponse({'status': 'error', 'message': 'یافت نشد'}, status=404)
