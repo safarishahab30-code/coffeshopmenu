@@ -6,13 +6,12 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', views.home, name='home'),
-    path('cart/', include('orders.urls', namespace='orders')),
-    # میانبر مستقیم برای دسترسی سریع باریستا و صندوق‌دار:
+    # مسیر ریشه مستقیم به جای صفحه خانگی یا لاگین، می‌رود روی پنل میزها:
+    path('', views.tables_dashboard, name='home'),
     path('tables/', views.tables_dashboard, name='tables_shortcut'),
+    path('cart/', include('orders.urls', namespace='orders')),
     path('orders/api/call-waiter/', views.call_waiter_api, name='call_waiter'),
     path('orders/api/active-calls/', views.active_waiter_calls_api, name='active_calls'),
-
 ]
 
 if settings.DEBUG:
