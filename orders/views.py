@@ -151,60 +151,74 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from .models import Order, RestaurantTable, CafeSettings
+from django.db.models import Q
 
 @login_required
 def tables_dashboard(request):
-    # ۱. خواندن تنظیمات یا مدل میزها که توسط سوپریوزر مشخص شده است
+    # ۱. خواندن تنظیمات یا سقف میزها
     settings = CafeSettings.load()
-    max_tables = settings.max_active_tables or 10
+    max_tables = settings.max_active_tables or 12
 
-    # ۲. میزهای فعال تعریف‌شده در دیتابیس (فقط میزهای فعال و تا سقف مجاز)
+    # ۲. استخراج شماره میزهای فعال
     active_tables_qs = RestaurantTable.objects.filter(
         is_active=True,
         table_number__lte=max_tables
     ).order_by('table_number')
 
-    # اگر در جدول RestaurantTable میزی ثبت نشده بود، به عنوان فال‌بک از ۱ تا max_tables می‌سازیم
     if active_tables_qs.exists():
-        table_names = [f"میز {t.table_number}" for t in active_tables_qs]
+        table_numbers = [t.table_number for t in active_tables_qs]
     else:
-        table_names = [f"میز {i}" for i in range(1, max_tables + 1)]
+        table_numbers = list(range(1, max_tables + 1))
 
-    # ۳. دریافت سفارش‌های جاری (تکمیل‌نشده و لغونشده)
-    active_orders = Order.objects.exclude(status__in=['completed', 'cancelled'])
+    # ۳. سفارش‌های فعال (جدید، در حال آماده‌سازی، آماده)
+    active_orders = Order.objects.filter(
+        status__in=['pending', 'preparing', 'served']
+    ).prefetch_related('items__menu_item')
 
-    # ۴. ساخت tables_data دقیقاً متناسب با تمپلیت
+    # ۴. ساخت داده میزها کاملاً سازگار با تمپلیت
     tables_data = []
-    for t_name in table_names:
-        # فیلتر سفارش‌های مربوط به این شماره میز
-        # (چه در دیتابیس "میز 1" ذخیره شده باشد چه فقط عدد "1")
-        num_str = ''.join(filter(str.isdigit, t_name))
-        count = active_orders.filter(
-            models.Q(table_number=t_name) | models.Q(table_number=num_str)
-        ).count() if 'models' in globals() else active_orders.filter(table_number__icontains=num_str).count()
-
+    for num in table_numbers:
+        # جستجو به هر دو صورت: "2" و "میز 2" و اعداد فارسی
+        num_str = str(num)
+        table_orders = [
+            o for o in active_orders 
+            if o.table_number and (num_str in o.table_number or f"میز {num_str}" in o.table_number)
+        ]
+        count = len(table_orders)
+        
         tables_data.append({
-            'name': t_name,
+            'number': num,
+            'name': f"میز {num}",
+            'table_number': num,
+            'order_count': count,
             'active_orders_count': count,
+            'has_order': count > 0,
+            'orders': table_orders,
         })
 
-    # ۵. بررسی میزی که پرسنل روی آن کلیک کرده
-    selected_table = request.GET.get('table')
-    if not selected_table and tables_data:
-        selected_table = tables_data[0]['name']
+    # ۵. میزی که کاربر انتخاب کرده (پیش‌فرض اولین میز یا میز دارای سفارش)
+    selected_param = request.GET.get('table', '')
+    selected_num = None
+    nums = re.findall(r'\d+', selected_param)
+    if nums:
+        selected_num = int(nums[0])
+    elif table_numbers:
+        selected_num = table_numbers[0]
 
-    # سفارش‌های میز انتخابی
-    displayed_orders = []
-    if selected_table:
-        selected_num = ''.join(filter(str.isdigit, selected_table))
-        displayed_orders = active_orders.filter(
-            models.Q(table_number=selected_table) | models.Q(table_number=selected_num)
-        ) if 'models' in globals() else active_orders.filter(table_number__icontains=selected_num)
+    selected_table_name = f"میز {selected_num}" if selected_num else ""
+    
+    # سفارش‌های مربوط به میز انتخابی
+    displayed_orders = [
+        o for o in active_orders 
+        if o.table_number and (str(selected_num) in o.table_number or f"میز {selected_num}" in o.table_number)
+    ] if selected_num else []
 
     context = {
         'tables_data': tables_data,
-        'selected_table': selected_table,
+        'selected_table': selected_table_name,
+        'selected_table_number': selected_num,
         'displayed_orders': displayed_orders,
+        'active_count': active_orders.count(),
     }
     return render(request, 'orders/tables_dashboard.html', context)
 

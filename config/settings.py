@@ -119,9 +119,11 @@ STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 # Media files (Uploaded images, etc.)
 # Media files (Uploaded images, etc.)
-MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "data" / "media"
-MEDIA_ROOT.mkdir(exist_ok=True, parents=True)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'data' / 'media'
+
+# ساخت خودکار پوشه روی دیسک پایدار در صورت نبودن
+MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/6.0/ref/settings/#default-auto-field

@@ -1,27 +1,12 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
 venv/
-env/
-
-# Django
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
 db.sqlite3
-db.sqlite3-journal
+*.zip
 *.log
-staticfiles/
 media/
-
-# محیط و تنظیمات محرمانه
+data/
 .env
-.env.*
-
-# ادیتور / سیستم
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-backups/
-*.sqlite3
