@@ -226,12 +226,14 @@ class WaiterCall(models.Model):
 
     def __str__(self):
         return f"میز {self.table_number} - {self.get_reason_display()}"
-
+import uuid
 
 class RestaurantTable(models.Model):
     table_number = models.PositiveIntegerField(unique=True, verbose_name="شماره میز")
     capacity = models.PositiveIntegerField(default=4, verbose_name="ظرفیت صندلی")
     is_active = models.BooleanField(default=True, verbose_name="فعال / قابل استفاده")
+    # توکن یکتا برای ساخت لینک امن و QR Code اختصاصی هر میز
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 
     class Meta:
         ordering = ['table_number']

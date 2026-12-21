@@ -9,6 +9,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Load environment variables from .env file if present
 load_dotenv(BASE_DIR / ".env")
 
+<<<<<<< HEAD
 # Quick-start development settings - unsuitable for production
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "django-insecure-cafesoore-secret-key-change-in-production")
 
@@ -19,6 +20,11 @@ ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "*")
 
 
 # Application definition
+=======
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-only-change-before-deploy")
+DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() == "true"
+ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "*").split(",") if host.strip()]
+>>>>>>> 4493cb9 (Fix table dashboard polling views, latest_id context, and urls conflicts)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -62,6 +68,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
+<<<<<<< HEAD
 
 # Database
 # تنظیم دیتابیس SQLite روی دیسک پایدار لیارا (مسیر /usr/src/app/data)
@@ -72,6 +79,16 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': DATABASES_DIR / 'db.sqlite3',
+=======
+# تنظیم دیتابیس برای پشتیبانی از دیسک پایدار لیارا و حالت لوکال
+DATABASES_DIR = BASE_DIR / "data"
+DATABASES_DIR.mkdir(exist_ok=True)  # اگر پوشه data نبود، خودکار می‌سازد
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": DATABASES_DIR / "db.sqlite3",
+>>>>>>> 4493cb9 (Fix table dashboard polling views, latest_id context, and urls conflicts)
     }
 }
 
@@ -129,3 +146,8 @@ MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 # https://docs.djangoproject.com/en/6.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+<<<<<<< HEAD
+=======
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+>>>>>>> 4493cb9 (Fix table dashboard polling views, latest_id context, and urls conflicts)

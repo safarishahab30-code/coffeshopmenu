@@ -150,6 +150,7 @@ def _checkout(request):
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.db.models import Q
 from .models import Order, RestaurantTable, CafeSettings
 from django.db.models import Q
 
@@ -177,6 +178,7 @@ def tables_dashboard(request):
 
     # ۴. ساخت داده میزها کاملاً سازگار با تمپلیت
     tables_data = []
+<<<<<<< HEAD
     for num in table_numbers:
         # جستجو به هر دو صورت: "2" و "میز 2" و اعداد فارسی
         num_str = str(num)
@@ -186,6 +188,14 @@ def tables_dashboard(request):
         ]
         count = len(table_orders)
         
+=======
+    for t_name in table_names:
+        num_str = ''.join(filter(str.isdigit, t_name))
+        count = active_orders.filter(
+            Q(table_number=t_name) | Q(table_number=num_str)
+        ).count()
+
+>>>>>>> 4493cb9 (Fix table dashboard polling views, latest_id context, and urls conflicts)
         tables_data.append({
             'number': num,
             'name': f"میز {num}",
@@ -205,6 +215,7 @@ def tables_dashboard(request):
     elif table_numbers:
         selected_num = table_numbers[0]
 
+<<<<<<< HEAD
     selected_table_name = f"میز {selected_num}" if selected_num else ""
     
     # سفارش‌های مربوط به میز انتخابی
@@ -212,13 +223,30 @@ def tables_dashboard(request):
         o for o in active_orders 
         if o.table_number and (str(selected_num) in o.table_number or f"میز {selected_num}" in o.table_number)
     ] if selected_num else []
+=======
+    # سفارش‌های میز انتخابی
+    displayed_orders = []
+    if selected_table:
+        selected_num = ''.join(filter(str.isdigit, selected_table))
+        displayed_orders = active_orders.filter(
+            Q(table_number=selected_table) | Q(table_number=selected_num)
+        )
+
+    # ۶. آخرین شناسه سفارش برای سیستم پولینگ و اعلان زنده
+    latest_order = active_orders.order_by('-id').first()
+    latest_id = latest_order.id if latest_order else 0
+>>>>>>> 4493cb9 (Fix table dashboard polling views, latest_id context, and urls conflicts)
 
     context = {
         'tables_data': tables_data,
         'selected_table': selected_table_name,
         'selected_table_number': selected_num,
         'displayed_orders': displayed_orders,
+<<<<<<< HEAD
         'active_count': active_orders.count(),
+=======
+        'latest_id': latest_id, # حتماً برای اسکریپت اعلان زنده نیاز است
+>>>>>>> 4493cb9 (Fix table dashboard polling views, latest_id context, and urls conflicts)
     }
     return render(request, 'orders/tables_dashboard.html', context)
 
@@ -458,3 +486,9 @@ def cafe_dashboard_view(request):
         'active_tables': active_tables,
     }
     return render(request, 'orders/dashboard.html', context)
+def table_landing(request, table_uuid):
+    table = get_object_or_404(RestaurantTable, uuid=table_uuid, is_active=True)
+    # ذخیره شماره میز در سشن مشتری به صورت خودکار
+    request.session['table_number'] = f"میز {table.table_number}"
+    messages.success(request, f"خوش آمدید! شما روی میز شماره {table.table_number} هستید.")
+    return redirect('home')  # یا هدایت مستقیم به صفحه ثبت سفارش

@@ -1,10 +1,11 @@
-﻿{
-    "platform": "python",
-    "port": 8000,
-    "disks": [
-      {
-        "name": "cafedb",
-        "mountTo": "data"
-      }
-    ]
-  }
+{
+  "platform": "python",
+  "app": "cafesoore",
+  "port": 8000,
+  "disks": [
+    {
+      "name": "cafedb",
+      "mountTo": "data"
+    }
+  ]
+}
