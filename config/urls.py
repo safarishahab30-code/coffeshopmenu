@@ -1,24 +1,22 @@
 from django.contrib import admin
-from django.urls import path, include
-from orders import views
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.static import serve
+from orders import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-
-    # ۱. منوی مشتری (صفحه اصلی سایت)
     path('', views.home, name='home'),
-
-    # ۲. پیشوند استاندارد تمام مسیرهای اپلیکیشن سفارشات و سبد خرید
     path('orders/', include('orders.urls', namespace='orders')),
-
-    # ۳. میانبر مستقیم برای سبد خرید (جهت راحتی لینک‌ها)
     path('cart/', views.cart_detail, name='cart_shortcut'),
-
-    # ۴. میانبر ورود پرسنل به داشبورد میزها
     path('tables/', views.tables_dashboard, name='tables_shortcut'),
 ]
 
+# تنظیم سرو مدیا هم در حالت DEBUG و هم روی سرور پروداکشن لیارا برای دیسک پایدار
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+else:
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]
