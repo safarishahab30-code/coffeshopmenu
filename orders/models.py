@@ -58,14 +58,14 @@ class HeroSlide(models.Model):
 
 
 class Customer(models.Model):
-    first_name = models.CharField(max_length=50)
-    last_name = models.CharField(max_length=50, blank=True)
-    phone = models.CharField(max_length=15, unique=True)
-    order_count = models.PositiveIntegerField(default=0)
-    total_spent = models.PositiveBigIntegerField(default=0)
-    first_order_at = models.DateTimeField(null=True, blank=True)
-    last_order_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    first_name = models.CharField("نام", max_length=50)
+    last_name = models.CharField("نام خانوادگی", max_length=50, blank=True)
+    phone = models.CharField("شماره تماس", max_length=15, unique=True)
+    order_count = models.PositiveIntegerField("تعداد سفارش‌ها", default=0)
+    total_spent = models.PositiveBigIntegerField("کل خرید (تومان)", default=0)
+    first_order_at = models.DateTimeField("اولین سفارش", null=True, blank=True)
+    last_order_at = models.DateTimeField("آخرین سفارش", null=True, blank=True)
+    created_at = models.DateTimeField("تاریخ عضویت", auto_now_add=True)
 
     class Meta:
         ordering = ["-last_order_at", "-created_at"]
@@ -139,6 +139,7 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} عدد از {self.menu_item.name}"
+
     def get_cost(self):
         price = self.price
         if price is None:
@@ -158,6 +159,8 @@ class CafeSettings(models.Model):
     instagram = models.CharField(max_length=100, verbose_name="اینستاگرام", blank=True, null=True)
     working_hours = models.CharField(max_length=255, verbose_name="ساعات کاری", blank=True, null=True)
     address = models.TextField(verbose_name="آدرس کافه", blank=True, null=True)
+    # فیلد جدید و کارآمد برای تعیین سقف تعداد میز فعال کافه توسط سوپریوزر
+    max_active_tables = models.PositiveSmallIntegerField(default=12, verbose_name="تعداد کل میزهای فعال کافه")
 
     def save(self, *args, **kwargs):
         self.pk = 1
@@ -202,6 +205,8 @@ class Reservation(models.Model):
 
     def __str__(self):
         return f"رزرو {self.customer_name} برای {self.reservation_date} ساعت {self.reservation_time}"
+
+
 class WaiterCall(models.Model):
     REASON_CHOICES = [
         ('call', 'سفارش جدید / راهنمایی'),
@@ -221,3 +226,17 @@ class WaiterCall(models.Model):
 
     def __str__(self):
         return f"میز {self.table_number} - {self.get_reason_display()}"
+
+
+class RestaurantTable(models.Model):
+    table_number = models.PositiveIntegerField(unique=True, verbose_name="شماره میز")
+    capacity = models.PositiveIntegerField(default=4, verbose_name="ظرفیت صندلی")
+    is_active = models.BooleanField(default=True, verbose_name="فعال / قابل استفاده")
+
+    class Meta:
+        ordering = ['table_number']
+        verbose_name = "میز رستوران"
+        verbose_name_plural = "میزهای رستوران"
+
+    def __str__(self):
+        return f"میز شماره {self.table_number} ({self.capacity} نفره)"

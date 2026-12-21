@@ -436,3 +436,15 @@ class CustomerAdmin(admin.ModelAdmin):
     @admin.display(description="مجموع خرید")
     def total_spent_display(self, obj):
         return f"{obj.total_spent:,.0f} تومان"
+from django.contrib import admin
+from .models import RestaurantTable, CafeSettings
+
+@admin.register(RestaurantTable)
+class RestaurantTableAdmin(admin.ModelAdmin):
+    list_display = ('table_number', 'capacity', 'is_active')
+    list_editable = ('capacity', 'is_active')
+    ordering = ('table_number',)
+
+    def has_module_permission(self, request):
+        # فقط سوپریوزر بخش مدیریت میزها را در پنل ادمین مشاهده کند
+        return request.user.is_superuser

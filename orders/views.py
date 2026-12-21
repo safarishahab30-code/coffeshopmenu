@@ -147,56 +147,66 @@ def _checkout(request):
     }
     return render(request, "orders/order_create.html", context)
 
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from .models import Order, RestaurantTable, CafeSettings
 
-@staff_member_required
+@login_required
 def tables_dashboard(request):
-    """
-    داشبورد گرافیکی میزهای کافه:
-    نمایش وضعیت زنده هر میز و سفارش‌های فعال
-    """
-    ALL_TABLES = [f"میز {i}" for i in range(1, 11)] + ["نامشخص / بیرون‌بر"]
-    selected_table = request.GET.get("table")
+    # ۱. خواندن تنظیمات یا مدل میزها که توسط سوپریوزر مشخص شده است
+    settings = CafeSettings.load()
+    max_tables = settings.max_active_tables or 10
 
-    # فیلتر سفارش‌های فعال (pending, preparing و served)
-    active_orders = Order.objects.filter(
-        status__in=["pending", "preparing", "served"]
-    ).prefetch_related("items__menu_item").order_by("-created_at")
+    # ۲. میزهای فعال تعریف‌شده در دیتابیس (فقط میزهای فعال و تا سقف مجاز)
+    active_tables_qs = RestaurantTable.objects.filter(
+        is_active=True,
+        table_number__lte=max_tables
+    ).order_by('table_number')
 
-    def match_table(order_table_str, target_table):
-        raw = (order_table_str or "").strip()
-        if target_table == "نامشخص / بیرون‌بر":
-            return "بیرون" in raw or "نامشخص" in raw or not raw
-        
-        target_num = re.findall(r'\d+', target_table)
-        order_num = re.findall(r'\d+', raw)
-        
-        if target_num and order_num:
-            return int(target_num[0]) == int(order_num[0])
-        return raw == target_table
+    # اگر در جدول RestaurantTable میزی ثبت نشده بود، به عنوان فال‌بک از ۱ تا max_tables می‌سازیم
+    if active_tables_qs.exists():
+        table_names = [f"میز {t.table_number}" for t in active_tables_qs]
+    else:
+        table_names = [f"میز {i}" for i in range(1, max_tables + 1)]
 
+    # ۳. دریافت سفارش‌های جاری (تکمیل‌نشده و لغونشده)
+    active_orders = Order.objects.exclude(status__in=['completed', 'cancelled'])
+
+    # ۴. ساخت tables_data دقیقاً متناسب با تمپلیت
     tables_data = []
-    for tbl in ALL_TABLES:
-        tbl_orders = [o for o in active_orders if match_table(o.table_number, tbl)]
+    for t_name in table_names:
+        # فیلتر سفارش‌های مربوط به این شماره میز
+        # (چه در دیتابیس "میز 1" ذخیره شده باشد چه فقط عدد "1")
+        num_str = ''.join(filter(str.isdigit, t_name))
+        count = active_orders.filter(
+            models.Q(table_number=t_name) | models.Q(table_number=num_str)
+        ).count() if 'models' in globals() else active_orders.filter(table_number__icontains=num_str).count()
+
         tables_data.append({
-            "name": tbl,
-            "has_order": len(tbl_orders) > 0,
-            "order_count": len(tbl_orders),
-            "orders": tbl_orders,
+            'name': t_name,
+            'active_orders_count': count,
         })
 
+    # ۵. بررسی میزی که پرسنل روی آن کلیک کرده
+    selected_table = request.GET.get('table')
+    if not selected_table and tables_data:
+        selected_table = tables_data[0]['name']
+
+    # سفارش‌های میز انتخابی
     displayed_orders = []
     if selected_table:
-        displayed_orders = [o for o in active_orders if match_table(o.table_number, selected_table)]
+        selected_num = ''.join(filter(str.isdigit, selected_table))
+        displayed_orders = active_orders.filter(
+            models.Q(table_number=selected_table) | models.Q(table_number=selected_num)
+        ) if 'models' in globals() else active_orders.filter(table_number__icontains=selected_num)
 
     context = {
-        "tables_data": tables_data,
-        "selected_table": selected_table,
-        "displayed_orders": displayed_orders,
-        "active_count": len(active_orders),
-        "latest_id": max((order.id for order in active_orders), default=0),
+        'tables_data': tables_data,
+        'selected_table': selected_table,
+        'displayed_orders': displayed_orders,
     }
-    return render(request, "orders/tables_dashboard.html", context)
-
+    return render(request, 'orders/tables_dashboard.html', context)
 
 @staff_member_required
 @require_POST
@@ -423,3 +433,14 @@ def export_sales_excel(request):
     )
     response["Content-Disposition"] = f'attachment; filename="sales-report-{today:%Y%m%d}.xlsx"'
     return response
+from django.shortcuts import render
+from .models import RestaurantTable
+
+def cafe_dashboard_view(request):
+    # گرفتن فقط میزهای فعال (که توسط سوپر یوزر تعریف شده‌اند)
+    active_tables = RestaurantTable.objects.filter(is_active=True).order_by('table_number')
+    
+    context = {
+        'active_tables': active_tables,
+    }
+    return render(request, 'orders/dashboard.html', context)
