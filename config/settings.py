@@ -8,9 +8,22 @@ load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "django-insecure-cafesoore-secret-key-change-in-production")
 
-DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() == "true"
+DEBUG = os.environ.get("DEBUG", "False").strip().lower() == "true"
 
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "*").split(",") if host.strip()]
+
+# تنظیمات ضروری برای حل خطای 403 CSRF در لیارا و دامنه‌ها
+CSRF_TRUSTED_ORIGINS = [
+    "https://cafesoore.liara.run",
+    "https://*.liara.run",
+    "https://cafesoore.ir",
+    "https://www.cafesoore.ir",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+]
+
+# به جنگو می‌گوید که پشت پروکسی لیارا ارتباط واقعاً HTTPS است
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

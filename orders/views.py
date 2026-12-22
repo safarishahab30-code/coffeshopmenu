@@ -1,167 +1,300 @@
-﻿import re
+﻿import csv
+import json
+from datetime import datetime, timedelta
+from decimal import Decimal
 from urllib.parse import urlencode
-from django.db import transaction
-from django.db.models import Prefetch, Sum, F, Q
-from django.shortcuts import render, get_object_or_404, redirect
+from .cart import Cart
+from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.db import transaction, IntegrityError
+from django.db.models import Sum, Count, F, Q, Prefetch
+from django.db.models.functions import TruncDate
+from django.http import HttpResponse, JsonResponse, Http404
+from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from django.http import JsonResponse, HttpResponse
 
 from .models import (
-    MenuCategory, MenuItem, Order, OrderItem, 
-    HeroSlide, CafeSettings, Reservation, Customer, 
-    RestaurantTable, WaiterCall
+    MenuItem,
+    MenuCategory,
+    HeroSlide,
+    Order,
+    OrderItem,
+    Reservation,
+    WaiterCall,
+    Customer,
+    RestaurantTable,
+    CafeSettings,
 )
-from .cart import Cart
-from .forms import CartAddProductForm, OrderCreateForm, ReservationForm
 
+# ==============================================================================
+# بخش ۱: مدیریت سشن و سبد خرید (مبتنی بر کلاس استاندارد Cart)
+# ==============================================================================
+
+def _get_cart_details(request):
+    """استخراج کامل آیتم‌های سبد از کلاس Cart به همراه محاسبه قیمت کل"""
+    cart = Cart(request)
+    cart_items = []
+    
+    for item in cart:
+        cart_items.append({
+            'item': item['product'],
+            'quantity': item['quantity'],
+            'qty': item['quantity'],
+            'total_price': item['total_price'],
+        })
+        
+    return cart_items, cart.get_total_price()
+
+
+def _clear_cart(request):
+    """خالی کردن سبد خرید پس از ثبت موفق سفارش با متد اختصاصی کلاس Cart"""
+    cart = Cart(request)
+    cart.clear()
+
+
+# ==============================================================================
+# بخش ۲: صفحه اصلی (Home)
+# ==============================================================================
 
 def home(request):
-    menu = MenuItem.objects.filter(is_active=True, category__is_active=True)
-    categories = MenuCategory.objects.filter(is_active=True).prefetch_related(Prefetch("items", queryset=menu))
+    """صفحه منوی اصلی و معرفی کافه"""
     slides = HeroSlide.objects.filter(is_active=True)
-    featured_items = menu.filter(is_featured=True)
+    categories = MenuCategory.objects.filter(is_active=True).prefetch_related(
+        Prefetch('items', queryset=MenuItem.objects.filter(is_active=True))
+    )
+    featured_items = MenuItem.objects.filter(is_active=True, is_featured=True)
     cafe_settings = CafeSettings.load()
-    
+
+    session_table = request.session.get('table_number', '')
+
     context = {
-        'categories': categories,
         'slides': slides,
+        'categories': categories,
         'featured_items': featured_items,
         'cafe_settings': cafe_settings,
+        'settings': cafe_settings,
+        'session_table': session_table,
     }
     return render(request, 'home.html', context)
 
 
+# ==============================================================================
+# بخش ۳: ویوهای سبد خرید (Cart Views)
+# ==============================================================================
+
+def cart_detail(request):
+    """نمایش اقلام موجود در سبد خرید مشتری"""
+    cart_items, total_price = _get_cart_details(request)
+    session_table = request.session.get('table_number', '')
+
+    context = {
+        'cart_items': cart_items,
+        'total_price': total_price,
+        'session_table': session_table,
+    }
+    return render(request, 'orders/cart_detail.html', context)
+
+
 @require_POST
 def cart_add(request, product_id):
+    """افزودن محصول به سبد خرید با استفاده از کلاس Cart"""
     cart = Cart(request)
-    product = get_object_or_404(MenuItem, id=product_id, is_active=True, category__is_active=True)
+    product = get_object_or_404(MenuItem, id=product_id, is_active=True)
     
-    form = CartAddProductForm(request.POST)
-    if form.is_valid():
-        quantity = form.cleaned_data['quantity']
-        override = form.cleaned_data['override']
-    elif 'quantity' not in request.POST:
+    try:
+        quantity = int(request.POST.get('quantity', 1))
+        if quantity < 1:
+            quantity = 1
+    except (ValueError, TypeError):
         quantity = 1
-        override = False
-    else:
-        return redirect('orders:cart_detail')
 
-    cart.add(
-        product=product,
-        quantity=quantity,
-        override_quantity=override
-    )
+    override = request.POST.get('override', False)
+    cart.add(product=product, quantity=quantity, override_quantity=override)
     
-    referer = request.META.get('HTTP_REFERER')
-    if referer:
-        base_url = referer.split('#')[0]
-        return redirect(f"{base_url}#product-{product_id}")
+    messages.success(request, f"{product.name} به سبد خرید شما اضافه شد.")
     return redirect('orders:cart_detail')
 
 
 @require_POST
 def cart_remove(request, item_id):
+    """حذف یک محصول از سبد خرید"""
     cart = Cart(request)
     product = get_object_or_404(MenuItem, id=item_id)
     cart.remove(product)
-    return redirect("orders:cart_detail")
+    messages.info(request, "آیتم از سبد خرید حذف شد.")
+    return redirect('orders:cart_detail')
 
 
-def cart_detail(request):
-    cart = Cart(request)
-    for item in cart:
-        item['update_quantity_form'] = CartAddProductForm(initial={
-            'quantity': item['quantity'],
-            'override': True
-        })
-    return render(request, 'orders/cart_detail.html', {'cart': cart})
+# ==============================================================================
+# بخش ۴: ثبت سفارش و تسویه (Checkout)
+# ==============================================================================
+
+def _get_available_tables_list():
+    """محاسبه میزهای آزاد با بررسی میزهای فعال و سفارش‌های باز"""
+    settings = CafeSettings.load()
+    max_tables = settings.max_active_tables or 12
+
+    active_tables = RestaurantTable.objects.filter(
+        is_active=True,
+        number__lte=max_tables
+    ).values_list('number', flat=True)
+
+    active_orders_tables = Order.objects.filter(
+        status__in=['pending', 'preparing', 'served']
+    ).values_list('table_number', flat=True)
+
+    occupied_numbers = set()
+    for t_str in active_orders_tables:
+        if t_str and t_str.startswith("میز "):
+            try:
+                num = int(t_str.replace("میز ", "").strip())
+                occupied_numbers.add(num)
+            except ValueError:
+                continue
+
+    available = [t for t in active_tables if t not in occupied_numbers]
+    return sorted(available)
 
 
 def order_create(request):
+    """ثبت نهایی سفارش و فاکتور برای مشتری"""
+    cart_items, total_price = _get_cart_details(request)
+    if not cart_items:
+        messages.warning(request, "سبد خرید شما خالی است.")
+        return redirect('orders:cart_detail')
+
+    session_table = request.session.get('table_number', '')
+    is_qr_order = bool(request.session.get('is_qr_order', False))
+    available_tables = _get_available_tables_list()
+
     if request.method == "POST":
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        address = request.POST.get('address', '').strip()
+        selected_table = request.POST.get('table_number', '').strip()
+
+        if not first_name or not phone:
+            messages.error(request, "نام و شماره تماس برای ثبت سفارش الزامی است.")
+            return redirect('orders:order_create')
+
+        if is_qr_order and session_table:
+            final_table_number = session_table
+        else:
+            if selected_table == "takeaway":
+                final_table_number = "بیرون‌بر"
+            elif selected_table:
+                clean_num_str = selected_table.replace("میز", "").strip()
+                if clean_num_str.isdigit():
+                    table_num_int = int(clean_num_str)
+                    if not RestaurantTable.objects.filter(number=table_num_int, is_active=True).exists():
+                        messages.error(request, "میز انتخاب‌شده نامعتبر است.")
+                        return redirect('orders:order_create')
+                    final_table_number = f"میز {table_num_int}"
+                else:
+                    messages.error(request, "فرمت شماره میز نامعتبر است.")
+                    return redirect('orders:order_create')
+            else:
+                final_table_number = session_table or "نامشخص / بیرون‌بر"
+
         with transaction.atomic():
-            return _checkout(request)
-    return _checkout(request)
-
-
-def _checkout(request):
-    cart = Cart(request)
-    items = list(cart)
-    if not items:
-        return redirect("orders:cart_detail")
-    
-    active_orders = Order.objects.filter(status__in=["pending", "preparing", "served"])
-    occupied_tables = set()
-    for o in active_orders:
-        nums = re.findall(r'\d+', o.table_number or "")
-        if nums:
-            occupied_tables.add(int(nums[0]))
-
-    all_table_numbers = list(range(1, 11))
-    available_tables = [t for t in all_table_numbers if t not in occupied_tables]
-
-    if request.method == "POST":
-        form = OrderCreateForm(request.POST)
-        selected = request.POST.get("table_number") or request.session.get("table_number", "")
-        number = str(selected).removeprefix("میز").strip()
-        if number != "takeaway" and not (len(number) <= 2 and number.isdecimal() and int(number) in available_tables):
-            form.add_error(None, "این میز در دسترس نیست. لطفاً دوباره انتخاب کنید.")
-        if form.is_valid():
-            order = form.save(commit=False)
             customer, _ = Customer.objects.get_or_create(
-                phone=order.phone,
-                defaults={"first_name": order.first_name, "last_name": order.last_name or ""},
+                phone=phone,
+                defaults={'first_name': first_name, 'last_name': last_name}
             )
-            customer.first_name = order.first_name
-            customer.last_name = order.last_name or ""
-            customer.save(update_fields=["first_name", "last_name"])
-            order.customer = customer
-            order.table_number = "نامشخص / بیرون‌بر" if number == "takeaway" else f"میز {int(number)}"
-            order.save()
-            order_total = 0
-            for item in items:
-                OrderItem.objects.create(
-                    order=order,
-                    menu_item=item["product"],
-                    price=item["price"],
-                    quantity=item["quantity"],
+
+            order = Order.objects.create(
+                customer=customer,
+                first_name=first_name,
+                last_name=last_name,
+                phone=phone,
+                table_number=final_table_number,
+                address=address if final_table_number == "بیرون‌بر" else None,
+                status='pending',
+                paid=False
+            )
+
+            items_to_create = []
+            for item_data in cart_items:
+                menu_item = item_data['item']
+                qty = item_data['quantity']
+                items_to_create.append(
+                    OrderItem(
+                        order=order,
+                        menu_item=menu_item,
+                        price=menu_item.price,
+                        quantity=qty
+                    )
                 )
-                order_total += item["price"] * item["quantity"]
+
+            OrderItem.objects.bulk_create(items_to_create)
+
             customer.order_count += 1
-            customer.total_spent += order_total
-            customer.first_order_at = customer.first_order_at or order.created_at
-            customer.last_order_at = order.created_at
-            customer.save(update_fields=["order_count", "total_spent", "first_order_at", "last_order_at"])
-            cart.clear()
-            return render(request, "orders/order_created.html", {"order": order})
-    else:
-        form = OrderCreateForm()
+            customer.total_spent += total_price
+            if not customer.first_order_at:
+                customer.first_order_at = timezone.now()
+            customer.last_order_at = timezone.now()
+            customer.save()
+
+            _clear_cart(request)
+
+        messages.success(request, f"سفارش شماره {order.id} با موفقیت ثبت شد.")
+        return redirect('orders:order_invoice', order_id=order.id)
 
     context = {
-        "cart": cart,
-        "form": form,
-        "available_tables": available_tables,
+        'available_tables': available_tables,
+        'session_table': session_table,
+        'is_qr_order': is_qr_order,
+        'total_price': total_price,
     }
-    return render(request, "orders/order_create.html", context)
+    return render(request, 'orders/order_create.html', context)
 
 
-@login_required
+# ==============================================================================
+# بخش ۵: لندینگ کد QR میزها
+# ==============================================================================
+
+def table_landing(request, table_uuid):
+    """هنگامی که مشتری کد QR روی میز را اسکن می‌کند"""
+    table = None
+    if hasattr(RestaurantTable, 'uuid'):
+        table = RestaurantTable.objects.filter(uuid=table_uuid, is_active=True).first()
+    
+    if not table:
+        table = get_object_or_404(RestaurantTable, number=table_uuid, is_active=True) if str(table_uuid).isdigit() else get_object_or_404(RestaurantTable, is_active=True)
+
+    table_label = f"میز {table.number}"
+    request.session['table_number'] = table_label
+    if hasattr(table, 'uuid'):
+        request.session['table_uuid'] = str(table.uuid)
+    request.session['is_qr_order'] = True
+    
+    messages.success(request, f"خوش آمدید! شما در حال ثبت سفارش برای {table_label} هستید.")
+    return redirect('orders:cart_detail')
+
+
+# ==============================================================================
+# بخش ۶: داشبورد زنده میزها و مدیریت پرسنل
+# ==============================================================================
+
+@staff_member_required
 def tables_dashboard(request):
+    """نمای زنده وضعیت اشغال میزها و آخرین سفارش‌ها برای مدیریت و سالن‌کاران"""
     settings = CafeSettings.load()
     max_tables = settings.max_active_tables or 12
 
     active_tables_qs = RestaurantTable.objects.filter(
         is_active=True,
-        table_number__lte=max_tables
-    ).order_by('table_number')
+        number__lte=max_tables
+    ).order_by('number')
 
     if active_tables_qs.exists():
-        table_names = [f"میز {t.table_number}" for t in active_tables_qs]
+        table_names = [f"میز {t.number}" for t in active_tables_qs]
     else:
         table_names = [f"میز {i}" for i in range(1, max_tables + 1)]
 
@@ -214,207 +347,259 @@ def tables_dashboard(request):
 @staff_member_required
 @require_POST
 def update_order_status(request, order_id):
+    """تغییر چرخه وضعیت سفارش"""
     order = get_object_or_404(Order, id=order_id)
-    new_status = request.POST.get("status")
+    new_status = request.POST.get('status')
     
-    valid_statuses = [c[0] for c in Order.STATUS_CHOICES]
+    valid_statuses = [s[0] for s in Order.STATUS_CHOICES]
     if new_status in valid_statuses:
         order.status = new_status
         if new_status == 'completed':
             order.paid = True
         order.save()
-        messages.success(request, f"وضعیت سفارش #{order.id} بروزرسانی شد.")
+        messages.success(request, f"وضعیت سفارش #{order.id} به '{order.get_status_display()}' تغییر کرد.")
+    else:
+        messages.error(request, "وضعیت ارسالی نامعتبر است.")
 
-    table = request.POST.get("table")
-    dashboard_url = reverse("orders:tables_dashboard")
-    if table:
-        return redirect(f"{dashboard_url}?{urlencode({'table': table})}")
-    return redirect(dashboard_url)
+    return redirect(request.META.get('HTTP_REFERER', 'orders:tables_dashboard'))
 
 
-@staff_member_required
-def check_new_orders(request):
-    active_orders = Order.objects.filter(status__in=['pending', 'preparing', 'served'])
-    latest_order = active_orders.order_by('-id').first()
-    return JsonResponse({
-        'count': active_orders.count(),
-        'latest_id': latest_order.id if latest_order else 0,
-    })
-
+# ==============================================================================
+# بخش ۷: رزرو میز توسط مشتری
+# ==============================================================================
 
 def reserve_table(request):
+    """ثبت درخواست رزرو میز توسط مشتری"""
     if request.method == "POST":
-        form = ReservationForm(request.POST)
-        if form.is_valid():
-            reservation = form.save()
-            return render(request, "orders/reservation_success.html", {
-                "name": reservation.customer_name,
-                "date": reservation.reservation_date.isoformat(),
-                "time": reservation.reservation_time.strftime("%H:%M"),
-                "table": reservation.table_number or "",
-            })
-        messages.error(request, "اطلاعات رزرو را بررسی کنید.")
-    return render(request, "orders/reserve_table.html")
+        customer_name = request.POST.get('customer_name', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        guests_count = request.POST.get('guests_count', 2)
+        reservation_date = request.POST.get('reservation_date')
+        reservation_time = request.POST.get('reservation_time')
+        table_number = request.POST.get('table_number', '').strip()
+        notes = request.POST.get('notes', '').strip()
+
+        if not customer_name or not phone or not reservation_date or not reservation_time:
+            messages.error(request, "لطفاً تمام فیلدهای الزامی را تکمیل کنید.")
+            return redirect('orders:reserve_table')
+
+        Reservation.objects.create(
+            customer_name=customer_name,
+            phone=phone,
+            guests_count=guests_count,
+            reservation_date=reservation_date,
+            reservation_time=reservation_time,
+            table_number=table_number,
+            notes=notes,
+            status='pending'
+        )
+        messages.success(request, "درخواست رزرو شما با موفقیت ثبت شد و پس از بررسی تأیید خواهد شد.")
+        return redirect('orders:cart_detail')
+
+    settings = CafeSettings.load()
+    tables = RestaurantTable.objects.filter(is_active=True).order_by('number')
+    return render(request, 'orders/reserve_table.html', {'tables': tables, 'settings': settings})
 
 
-@staff_member_required
-def active_waiter_calls_api(request):
-    calls = WaiterCall.objects.filter(is_resolved=False).values("id", "table_number", "created_at")
-    return JsonResponse({"calls": list(calls)})
-
-
-@staff_member_required
-def check_new_orders_api(request):
-    last_order_id = request.GET.get('last_id', '0')
-    if not last_order_id.isdecimal() or len(last_order_id) > 18:
-        return JsonResponse({'status': 'error'}, status=400)
-    
-    new_orders = Order.objects.filter(id__gt=last_order_id).order_by('-created_at')
-    orders_data = []
-    for order in new_orders:
-        orders_data.append({
-            'id': order.id,
-            'customer': f"{order.first_name} {order.last_name}",
-            'table': order.table_number if hasattr(order, 'table_number') else "",
-            'total': order.get_total_cost() if hasattr(order, 'get_total_cost') else 0,
-            'status': order.status if hasattr(order, 'status') else 'ثبت شده'
-        })
-
-    return JsonResponse({
-        'has_new': bool(orders_data),
-        'orders': orders_data
-    })
-
+# ==============================================================================
+# بخش ۸: APIهای زنده فراخوانی گارسون و اعلانات
+# ==============================================================================
 
 @require_POST
 def call_waiter_api(request):
-    table_number = request.POST.get('table_number')
+    """ارسال درخواست فراخوانی گارسون از سوی مشتری روی میز"""
+    table_num = request.POST.get('table_number') or request.session.get('table_number', '')
+    clean_num = str(table_num).replace("میز", "").strip()
     reason = request.POST.get('reason', 'call')
 
-    if not table_number or not table_number.isdecimal() or len(table_number) > 2 or not 1 <= int(table_number) <= 10:
-        return JsonResponse({'status': 'error', 'message': 'شماره میز الزامی است.'}, status=400)
+    if not clean_num.isdigit():
+        return JsonResponse({'status': 'error', 'message': 'شماره میز معتبر یافت نشد.'}, status=400)
 
     call = WaiterCall.objects.create(
-        table_number=table_number,
-        reason=reason
+        table_number=int(clean_num),
+        reason=reason,
+        is_resolved=False
     )
     return JsonResponse({
         'status': 'ok',
-        'message': f'درخواست میز {call.table_number} ثبت شد.',
+        'message': f"درخواست شما برای میز {clean_num} ثبت شد. سالن‌کار به‌زودی نزد شما می‌آید.",
         'call_id': call.id
     })
 
 
 @staff_member_required
-def waiter_calls_live_api(request):
-    unresolved_calls = WaiterCall.objects.filter(is_resolved=False).order_by('-id')
-    data = []
-    for c in unresolved_calls:
-        data.append({
+def active_waiter_calls_api(request):
+    """دریافت زنده درخواست‌های جاری پرسنل"""
+    calls = WaiterCall.objects.filter(is_resolved=False).order_by('-created_at')
+    data = [
+        {
             'id': c.id,
             'table_number': c.table_number,
-            'reason_text': c.get_reason_display(),
-            'time': timezone.localtime(c.created_at).strftime('%H:%M:%S'),
-        })
+            'reason_display': c.get_reason_display(),
+            'created_at': c.created_at.strftime("%H:%M:%S"),
+        }
+        for c in calls
+    ]
     return JsonResponse({'calls': data})
 
 
 @staff_member_required
 @require_POST
 def resolve_waiter_call_api(request, call_id):
-    try:
-        call = WaiterCall.objects.get(id=call_id)
-        call.is_resolved = True
-        call.save()
-        return JsonResponse({'status': 'ok'})
-    except WaiterCall.DoesNotExist:
-        return JsonResponse({'status': 'error', 'message': 'یافت نشد'}, status=404)
+    """علامت‌گذاری رسیدگی به درخواست کافه‌من"""
+    call = get_object_or_404(WaiterCall, id=call_id)
+    call.is_resolved = True
+    call.save()
+    return JsonResponse({'status': 'ok', 'message': 'درخواست با موفقیت بسته شد.'})
 
 
 @staff_member_required
+def waiter_calls_live_api(request):
+    """API برای polling زنده داشبورد گارسون"""
+    calls_count = WaiterCall.objects.filter(is_resolved=False).count()
+    new_orders_count = Order.objects.filter(status='pending').count()
+    return JsonResponse({
+        'unresolved_calls': calls_count,
+        'pending_orders': new_orders_count,
+    })
+
+
+@staff_member_required
+def check_new_orders_api(request):
+    """بررسی سفارش‌های جدید ثبت‌شده"""
+    last_checked_str = request.GET.get('since')
+    qs = Order.objects.filter(status='pending')
+    
+    if last_checked_str:
+        try:
+            since_dt = datetime.fromisoformat(last_checked_str)
+            qs = qs.filter(created_at__gt=since_dt)
+        except ValueError:
+            pass
+
+    orders_data = [
+        {
+            'id': o.id,
+            'customer': o.first_name,
+            'table': o.table_number,
+            'created_at': o.created_at.strftime("%H:%M"),
+            'total_price': o.get_total_cost_display() if hasattr(o, 'get_total_cost_display') else o.get_total_cost()
+        }
+        for o in qs[:10]
+    ]
+    return JsonResponse({'new_orders': orders_data, 'count': qs.count()})
+
+
+@staff_member_required
+def check_new_orders(request):
+    return check_new_orders_api(request)
+
+
+# ==============================================================================
+# بخش ۹: فاکتور استاندارد و گزارش‌های مالی
+# ==============================================================================
+
+from .reports import get_report_data, export_xlsx, export_pdf
+
 def order_invoice(request, order_id):
-    order = get_object_or_404(Order.objects.prefetch_related('items__menu_item'), id=order_id)
+    """چاپ فاکتور استاندارد کافه با جزئیات کامل"""
+    order = get_object_or_404(
+        Order.objects.prefetch_related('items__menu_item'),
+        id=order_id
+    )
     cafe_settings = CafeSettings.load()
-    return render(request, "orders/invoice.html", {
-        "order": order,
-        "cafe_settings": cafe_settings,
+    return render(request, 'orders/invoice.html', {
+        'order': order,
+        'cafe_settings': cafe_settings,
     })
 
 
 @staff_member_required
 def sales_report(request):
-    now = timezone.localtime()
-    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    """داشبورد گزارش فروش روزانه و ماهانه کافه"""
+    period = request.GET.get('period', 'daily')
+    start_date_str = request.GET.get('start_date')
+    end_date_str = request.GET.get('end_date')
+    year_str = request.GET.get('year')
+    start_hour = request.GET.get('start_hour') or None
+    end_hour = request.GET.get('end_hour') or None
 
-    start_hour = request.GET.get('start_hour')
-    end_hour = request.GET.get('end_hour')
+    start_date = None
+    end_date = None
+    year = None
 
-    valid_orders = Order.objects.filter(paid=True).exclude(status='cancelled')
+    if start_date_str:
+        try:
+            start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            pass
 
-    if start_hour and start_hour.isdigit():
-        valid_orders = valid_orders.filter(created_at__hour__gte=int(start_hour))
-    if end_hour and end_hour.isdigit():
-        valid_orders = valid_orders.filter(created_at__hour__lte=int(end_hour))
+    if end_date_str:
+        try:
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            pass
 
-    today_orders = valid_orders.filter(created_at__gte=today_start)
-    today_count = today_orders.count()
-    today_sales = sum(o.get_total_cost() for o in today_orders)
+    if year_str and year_str.isdigit():
+        year = int(year_str)
 
-    month_orders = valid_orders.filter(created_at__gte=month_start)
-    month_count = month_orders.count()
-    month_sales = sum(o.get_total_cost() for o in month_orders)
-
-    top_items = (
-        OrderItem.objects.filter(order__in=valid_orders)
-        .values('menu_item__name')
-        .annotate(total_qty=Sum('quantity'), total_amount=Sum(F('price') * F('quantity')))
-        .order_by('-total_qty')[:5]
+    data = get_report_data(
+        period=period,
+        start_date=start_date,
+        end_date=end_date,
+        year=year,
+        start_hour=start_hour,
+        end_hour=end_hour
     )
 
-    recent_orders = valid_orders.order_by('-created_at')[:10]
-
-    context = {
-        'today_sales': today_sales,
-        'today_count': today_count,
-        'month_sales': month_sales,
-        'month_count': month_count,
-        'top_items': top_items,
-        'recent_orders': recent_orders,
-        'start_hour': start_hour,
-        'end_hour': end_hour,
-    }
-    return render(request, "orders/sales_report.html", context)
+    return render(request, 'orders/sales_report.html', {
+        'data': data,
+        'period': period,
+    })
 
 
 @staff_member_required
 def export_sales_excel(request):
-    from .reports import export_xlsx, get_report_data
+    """خروجی اکسل گزارش فروش"""
+    period = request.GET.get('period', 'daily')
+    start_date_str = request.GET.get('start_date')
+    end_date_str = request.GET.get('end_date')
+    year_str = request.GET.get('year')
+    start_hour = request.GET.get('start_hour') or None
+    end_hour = request.GET.get('end_hour') or None
 
-    today = timezone.localdate()
+    start_date = None
+    end_date = None
+    year = None
+
+    if start_date_str:
+        try:
+            start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            pass
+
+    if end_date_str:
+        try:
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+        except ValueError:
+            pass
+
+    if year_str and year_str.isdigit():
+        year = int(year_str)
+
     data = get_report_data(
-        period="daily",
-        start_date=today.replace(day=1),
-        end_date=today,
+        period=period,
+        start_date=start_date,
+        end_date=end_date,
+        year=year,
+        start_hour=start_hour,
+        end_hour=end_hour
     )
+
+    excel_content = export_xlsx(data)
     response = HttpResponse(
-        export_xlsx(data),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        excel_content,
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     )
-    response["Content-Disposition"] = f'attachment; filename="sales-report-{today:%Y%m%d}.xlsx"'
+    response['Content-Disposition'] = f'attachment; filename="sales_report_{period}.xlsx"'
     return response
-
-
-def cafe_dashboard_view(request):
-    active_tables = RestaurantTable.objects.filter(is_active=True).order_by('table_number')
-    context = {
-        'active_tables': active_tables,
-    }
-    return render(request, 'orders/dashboard.html', context)
-
-
-def table_landing(request, table_uuid):
-    table = get_object_or_404(RestaurantTable, uuid=table_uuid, is_active=True)
-    request.session['table_number'] = f"میز {table.table_number}"
-    messages.success(request, f"خوش آمدید! شما روی میز شماره {table.table_number} هستید.")
-    return redirect('home')

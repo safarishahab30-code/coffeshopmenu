@@ -1,4 +1,5 @@
 from django.db import models
+import uuid
 
 
 class MenuCategory(models.Model):
@@ -231,12 +232,13 @@ import uuid
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-
 class RestaurantTable(models.Model):
     number = models.PositiveIntegerField(unique=True, verbose_name="شماره میز")
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, null=True, blank=True)
     capacity = models.PositiveIntegerField(default=4, verbose_name="ظرفیت")
     is_active = models.BooleanField(default=True, verbose_name="فعال")
-    
+    ...
+
     # ارتباط با کارمند (Staff)
     assigned_staff = models.ForeignKey(
         User,

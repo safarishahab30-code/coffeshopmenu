@@ -1,0 +1,133 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سبد خرید سفارشات | کافه دنج</title>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <style>
+        .cart-hero {
+            background: linear-gradient(135deg, #754b35 0%, #4a2e1f 100%);
+            color: #f7f3ed;
+            padding: 30px 20px;
+            border-radius: 0 0 24px 24px;
+            box-shadow: 0 10px 30px rgba(117, 75, 53, 0.2);
+        }
+        .btn-cafe {
+            background: #754b35;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-cafe:hover {
+            background: #5c3b29;
+        }
+        .update-cart-form input[type="number"] {
+            width: 65px;
+            padding: 8px 10px;
+            border: 1px solid #e6ded3;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 700;
+            outline: none;
+            background: #fdfbf7;
+            color: #2d231e;
+        }
+    </style>
+</head>
+<body style="margin: 0; font-family: system-ui, -apple-system, sans-serif; background-color: #fcfbfa; color: #2d231e;">
+
+    <header class="cart-hero">
+        <div class="container" style="max-width: 900px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <h1 style="margin: 0; font-size: 22px; font-weight: 800;">سبد خرید سفارشات شما</h1>
+                <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.85;">اقلام انتخابی خود را بررسی، ویرایش یا نهایی کنید</p>
+            </div>
+            <a href="/" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); padding: 8px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #fff; text-decoration: none;">
+                ← بازگشت به منو
+            </a>
+        </div>
+    </header>
+
+    <main class="container" style="max-width: 900px; margin: 40px auto; padding: 0 16px;">
+        <div style="display: grid; gap: 20px;">
+            
+            {% for item in cart %}
+                {% with product=item.product %}
+                <div style="background: #ffffff; border-radius: 16px; padding: 20px 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
+                    <!-- اطلاعات محصول -->
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        {% if product.image %}
+                            <img src="{{ product.image.url }}" alt="{{ product.name }}" style="width: 64px; height: 64px; border-radius: 12px; object-fit: cover;">
+                        {% endif %}
+                        <div>
+                            <h3 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 800; color: #2d231e;">{{ product.name }}</h3>
+                            <p style="margin: 0; font-size: 13px; color: #8c827b;">قیمت واحد: {{ item.price }} تومان</p>
+                        </div>
+                    </div>
+
+                    <!-- بخش تعداد و حذف در کنار هم (با اینپوت مستقیم و تضمین‌شده) -->
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <form action="{% url 'orders:cart_add' product.id %}" method="post" class="update-cart-form">
+                            {% csrf_token %}
+                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="20">
+                            <input type="hidden" name="override" value="True">
+                        </form>
+
+                        <form action="{% url 'orders:cart_remove' product.id %}" method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" style="background: #fff0f0; color: #d32f2f; border: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">حذف</button>
+                        </form>
+                    </div>
+
+                    <!-- قیمت کل این آیتم -->
+                    <div style="text-align: left; min-width: 110px;">
+                        <span style="font-size: 12px; color: #8c827b; display: block;">مجموع:</span>
+                        <span style="font-size: 16px; font-weight: 800; color: #754b35;">{{ item.total_price }} تومان</span>
+                    </div>
+                </div>
+                {% endwith %}
+            {% empty %}
+                <div style="background: #ffffff; border-radius: 16px; padding: 50px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.04);">
+                    <p style="margin: 0 0 16px 0; font-size: 16px; color: #8c827b;">سبد خرید شما خالی است.</p>
+                    <a href="/" class="btn-cafe">مشاهده منوی کافه</a>
+                </div>
+            {% endfor %}
+
+            {% if cart %}
+            <!-- بخش کد تخفیف و مجموع نهایی -->
+            <div style="background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                
+
+                <!-- مجموع نهایی و دکمه پرداخت -->
+                <div style="display: flex; align-items: center; gap: 24px;">
+                    <div>
+                        <span style="font-size: 13px; color: #8c827b; display: block;">مبلغ قابل پرداخت:</span>
+                        <span style="font-size: 20px; font-weight: 800; color: #754b35;">{{ cart.get_total_price }} تومان</span>
+                    </div>
+                    <a href="{% url 'orders:order_create' %}" class="btn-cafe" style="padding: 12px 28px; font-size: 15px;">تایید و ثبت نهایی سفارش</a>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </main>
+
+    <!-- جاوا اسکریپت برای ثبت خودکار تغییر تعداد -->
+    <script>
+        document.querySelectorAll('.update-cart-form input[type="number"]').forEach(input => {
+            input.addEventListener('change', function() {
+                this.closest('form').submit();
+            });
+        });
+    </script>
+</body>
+</html>

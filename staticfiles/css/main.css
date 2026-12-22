@@ -1,0 +1,493 @@
+/* ===== Local fonts ===== */
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("../fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("../fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Lalezar";
+  src: url("../fonts/Lalezar-Regular.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+
+/* ===== Tokens ===== */
+:root {
+  color-scheme: light;
+  --navy: #16265c;
+  --navy-deep: #0f1b45;
+  --navy-soft: #22357a;
+  --bg: #b9c6d4;
+  --bg-soft: #cfd9e3;
+  --ink: #ffffff;
+  --ink-muted: #c3d0e6;
+  --accent: #7fb3d5;
+  --accent-2: #4a7fb5;
+  --line: rgba(255, 255, 255, .18);
+  --card: rgba(255, 255, 255, .07);
+  --radius: 14px;
+  --shadow: 0 10px 30px rgba(9, 17, 45, .28);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, var(--navy-soft), transparent 60%),
+    linear-gradient(160deg, var(--navy-deep), var(--navy) 55%, var(--bg-soft));
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+  line-height: 1.9;
+}
+
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+.container { width: min(100% - 36px, 1120px); margin-inline: auto; }
+
+h1, h2, h3 {
+  font-family: "Lalezar", "Vazirmatn", sans-serif;
+  font-weight: 400; line-height: 1.5; margin: 0;
+}
+
+/* ===== Hero ===== */
+.cafe-hero {
+  position: relative;
+  padding: 34px 20px 30px;
+  text-align: center;
+  background: linear-gradient(135deg, var(--navy-deep), var(--navy-soft));
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.hero-inner { max-width: 1120px; margin-inline: auto; }
+.hero-eyebrow { font-size: 12px; letter-spacing: 3px; color: var(--accent); font-weight: 700; }
+.hero-title { font-size: clamp(28px, 5vw, 44px); color: var(--ink); margin: 6px 0; }
+.hero-subtitle { font-size: 13px; color: var(--ink-muted); margin: 0; }
+
+.cart-btn-floating {
+  position: absolute; top: 22px; left: 22px; z-index: 10;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-size: 12px; font-weight: 700;
+  box-shadow: 0 8px 22px rgba(9, 17, 45, .45);
+  transition: transform .2s;
+}
+.cart-btn-floating:hover { transform: scale(1.05); }
+
+/* ===== Slider ===== */
+.slider-wrap { max-width: 1350px; margin: 26px auto 0; padding: 0 35px; }
+.welcome-slider-container {
+  position: relative; height: 420px; overflow: hidden;
+  background: var(--navy-deep);
+  border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+.slide {
+  position: absolute; inset: 0; opacity: 0;
+  transition: opacity 1s ease-in-out;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-color: var(--navy-deep);
+  display: flex; align-items: flex-end; padding: 36px;
+}
+.slide.active { opacity: 1; }
+.slide::after {
+  content: ''; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(to top, rgba(9, 17, 45, .92) 8%, rgba(9, 17, 45, .3) 65%, transparent 100%);
+}
+.slide-content { position: relative; z-index: 2; max-width: 600px; }
+.slide-title { font-size: 28px; color: var(--ink); margin: 0 0 8px; }
+.slide-desc { font-size: 14px; color: var(--ink-muted); margin: 0; }
+.slide-empty { align-items: center; justify-content: center; text-align: center; }
+
+/* ===== Daily offer ===== */
+.daily-offer { max-width: 1350px; margin: 24px auto 0; padding: 0 35px; }
+.daily-offer-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.daily-offer-title { color: var(--accent); font-size: 22px; }
+.daily-offer-badge {
+  padding: 7px 16px; border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.featured-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;
+}
+
+/* ===== Layout ===== */
+.main-layout {
+  display: flex; gap: 32px;
+  max-width: 1350px; margin: 30px auto 50px; padding: 0 35px;
+}
+.sidebar {
+  width: 265px; flex-shrink: 0; height: fit-content;
+  position: sticky; top: 26px;
+  padding: 20px;
+  background: rgba(15, 27, 69, .55);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.sidebar-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 15px; font-weight: 700; color: var(--accent);
+  margin-bottom: 14px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.sidebar-nav { display: flex; flex-direction: column; gap: 8px; }
+.sidebar-link {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 14px; border-radius: 12px;
+  border: 1px solid transparent;
+  color: var(--ink-muted); font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: all .25s ease;
+}
+.sidebar-link:hover, .sidebar-link.active {
+  background: rgba(127, 179, 213, .16);
+  color: var(--ink); border-color: var(--accent);
+  transform: translateX(-4px);
+}
+
+.content-area { flex-grow: 1; min-width: 0; }
+
+.menu-section { margin-bottom: 45px; display: none; }
+.menu-section.is-visible { display: block; }
+.section-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px; margin-bottom: 22px;
+}
+.section-title { font-size: 24px; color: var(--accent); }
+
+/* ===== Cards & Fixed Image Box (مهم و اصلاح‌شده) ===== */
+.items-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 22px;
+}
+.menu-card {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: var(--shadow);
+  transition: transform .3s ease, border-color .3s ease;
+}
+.menu-card:hover { transform: translateY(-5px); border-color: var(--accent); }
+
+/* کادر تصویر استاندارد و پرکننده بدون بریدن سوژه */
+.card-image-wrapper {
+    width: 100%;
+    height: 200px;
+    background: #0d1527;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+}
+
+.card-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.menu-card:hover .card-image {
+    transform: scale(1.08);
+}
+
+.fallback-icon { font-size: 38px; color: var(--accent); opacity: .85; }
+
+.card-body { padding: 18px; }
+.item-name { font-size: 19px; color: var(--ink); margin: 0 0 6px; }
+.item-desc { font-size: 12px; color: var(--ink-muted); margin: 0; line-height: 1.7; }
+.card-foot { padding: 0 18px 18px; }
+.item-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  border-top: 1px solid var(--line); padding-top: 12px;
+}
+.item-price { font-size: 15px; font-weight: 700; color: var(--accent); }
+.add-form { margin-top: 12px; }
+.btn-add {
+  width: 100%; padding: 10px; cursor: pointer;
+  border: 0; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-family: inherit; font-size: 13px; font-weight: 700;
+  transition: filter .25s ease, transform .25s ease;
+}
+.btn-add:hover { filter: brightness(1.12); transform: translateY(-2px); }
+
+/* ===== Sidebar Interactive States ===== */
+.sidebar-offer-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+    margin-top: 10px;
+}
+.sidebar-offer-img img {
+    width: 100%;
+    height: 140px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+.sidebar-offer-name {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #fff;
+    margin-bottom: 5px;
+}
+.sidebar-offer-desc {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 10px;
+}
+.sidebar-offer-price {
+    display: block;
+    font-size: 1rem;
+    color: #4ade80;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+.btn-explore-menu, .btn-back-to-offer {
+    background: #3b82f6;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.2s;
+}
+.btn-explore-menu:hover {
+    background: #2563eb;
+}
+.sidebar-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.btn-back-to-offer {
+    width: auto;
+    font-size: 0.75rem;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 4px 8px;
+}
+.btn-back-to-offer:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+/* ===== Animations ===== */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dynamic-view {
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 900px) {
+  .main-layout { flex-direction: column; padding: 0 15px; }
+  .slider-wrap, .daily-offer { padding: 0 15px; }
+  .welcome-slider-container { height: 260px; }
+  .daily-offer-head { flex-direction: column; gap: 10px; text-align: center; }
+  .sidebar { width: 100%; position: static; margin-bottom: 20px; }
+  .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+  .sidebar-link { flex: 1 1 45%; }
+}
+@media (max-width: 560px) {
+  .cafe-hero { padding-top: 76px; }
+  .cart-btn-floating { top: 16px; left: 50%; transform: translateX(-50%); }
+  .cart-btn-floating:hover { transform: translateX(-50%) scale(1.05); }
+  .items-grid { grid-template-columns: 1fr; }
+  .slide { padding: 20px; }
+  .slide-title { font-size: 22px; }
+}
+/* کادر تصویر گالری‌مانند و شیک برای جلوگیری از هرگونه به‌هم‌ریختگی */
+.card-image-wrapper {
+    width: 100%;
+    height: 190px;
+    background: #090e1a; /* پس‌زمینه تیره و لوکس */
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+}
+
+.card-image {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain; /* کل عکس کاملاً سالم و بدون برش داخل کادر جا میشه */
+    object-position: center center;
+    transition: transform 0.5s ease;
+}
+
+.menu-card:hover .card-image {
+    transform: scale(1.05); /* زوم خیلی ملایم و نرم موقع هاور */
+}
+.cafe-footer {
+    background-color: #1a1a1a;
+    color: #f5f5f5;
+    padding: 2rem 1rem 1rem 1rem;
+    margin-top: 3rem;
+    font-size: 0.9rem;
+    border-top: 3px solid #d4af37; /* رنگ طلایی ملایم برای تم کافه */
+}
+
+.footer-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #333;
+}
+
+.footer-section h4 {
+    color: #d4af37;
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+}
+
+.footer-section p {
+    margin: 0.3rem 0;
+    color: #cccccc;
+}
+
+.footer-bottom {
+    text-align: center;
+    padding-top: 1rem;
+    color: #888888;
+    font-size: 0.8rem;
+}
+/* --- استایل حرفه‌ای و کادربندی‌شدهٔ فوتر کافه --- */
+.footer {
+    background: rgba(15, 23, 42, 0.95);
+    border-top: 1px solid rgba(212, 175, 55, 0.2);
+    color: #cbd5e1;
+    padding: 3rem 2rem 1.5rem;
+    margin-top: 4rem;
+    backdrop-filter: blur(10px);
+}
+
+.footer-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.footer-section h4 {
+    color: #f3e5ab;
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.footer-section p {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: #94a3b8;
+    margin: 0;
+}
+
+.footer-bottom {
+    max-width: 1200px;
+    margin: 1.5rem auto 0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+/* =======================================================
+   دکمه‌های سه‌گانه داشبورد سریع منو (صفحه اصلی)
+   ======================================================= */
+.quick-actions-bar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 1fr !important;
+    gap: 8px !important;
+    padding: 0 14px !important;
+    margin: 15px auto 20px auto !important;
+    width: 100% !important;
+    max-width: 600px !important;
+    box-sizing: border-box !important;
+}
+
+.action-btn {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px 4px !important;
+    border-radius: 14px;
+    font-size: 0.76rem !important;
+    font-weight: 700;
+    text-decoration: none;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    white-space: nowrap;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: transform 0.15s ease;
+}
+
+.action-btn:active {
+    transform: scale(0.95);
+}
+
+.action-btn svg {
+    flex-shrink: 0;
+}
+
+.btn-call {
+    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+}
+
+.btn-reserve {
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+}
+
+.btn-cart {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
+}

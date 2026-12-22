@@ -439,23 +439,27 @@ class CustomerAdmin(admin.ModelAdmin):
         return f"{obj.total_spent:,.0f} تومان"
 from django.contrib import admin
 from .models import RestaurantTable, CafeSettings
-
 @admin.register(RestaurantTable)
 class RestaurantTableAdmin(admin.ModelAdmin):
     list_display = ('number', 'capacity', 'assigned_staff', 'is_active')
     list_filter = ('is_active', 'assigned_staff')
     search_fields = ('number', 'assigned_staff__username')
+    ordering = ('number',)
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
-        # اگر کاربر سوپریوزر است، همه را ببیند
         if request.user.is_superuser:
             return qs
-        # اگر کاربر صرفاً سالن‌کار (Staff) است، فقط میزهای اختصاصی خودش را ببیند
         return qs.filter(assigned_staff=request.user)
 
     def get_readonly_fields(self, request, obj=None):
-        # سالن‌کار عادی نباید بتواند مسئول میز را خودش تغییر دهد
+        # هنگام افزودن میز جدید (obj is None)، شماره میز باید قابل نوشتن باشد
+        if obj is None:
+            if not request.user.is_superuser:
+                return ['assigned_staff']
+            return []
+        
+        # هنگام ویرایش میز موجود
         if not request.user.is_superuser:
             return ['assigned_staff', 'number']
         return []
