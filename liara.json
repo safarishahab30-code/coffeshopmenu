@@ -1,7 +1,11 @@
 ﻿{
   "platform": "python",
+  "app": "cafesoore",
   "port": 8000,
-  "app": "config.wsgi:application",
+  "python": {
+    "version": "3.10"
+  },
+  "command": "gunicorn config.wsgi:application --bind 0.0.0.0:8000",
   "disks": [
     {
       "name": "cafedb",

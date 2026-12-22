@@ -226,17 +226,49 @@ class WaiterCall(models.Model):
 
     def __str__(self):
         return f"میز {self.table_number} - {self.get_reason_display()}"
+import uuid
 
+from django.db import models
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 
 class RestaurantTable(models.Model):
-    table_number = models.PositiveIntegerField(unique=True, verbose_name="شماره میز")
-    capacity = models.PositiveIntegerField(default=4, verbose_name="ظرفیت صندلی")
-    is_active = models.BooleanField(default=True, verbose_name="فعال / قابل استفاده")
+    number = models.PositiveIntegerField(unique=True, verbose_name="شماره میز")
+    capacity = models.PositiveIntegerField(default=4, verbose_name="ظرفیت")
+    is_active = models.BooleanField(default=True, verbose_name="فعال")
+    
+    # ارتباط با کارمند (Staff)
+    assigned_staff = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_tables",
+        limit_choices_to={'is_staff': True}, # فقط کاربران کارمند نمایش داده شوند
+        verbose_name="سالن‌کار مسئول"
+    )
 
     class Meta:
-        ordering = ['table_number']
-        verbose_name = "میز رستوران"
-        verbose_name_plural = "میزهای رستوران"
+        verbose_name = "میز"
+        verbose_name_plural = "میزها"
+        ordering = ['number']
 
     def __str__(self):
-        return f"میز شماره {self.table_number} ({self.capacity} نفره)"
+        staff_name = self.assigned_staff.username if self.assigned_staff else "بدون مسئول"
+        return f"میز {self.number} ({staff_name})"
+
+    def clean(self):
+        super().clean()
+        # سقف مجاز میز برای هر کارمند (مثلاً حداکثر ۳ یا ۴ میز)
+        MAX_TABLES_PER_STAFF = 4
+        
+        if self.assigned_staff:
+            # تعداد میزهای فعلی اختصاص یافته به این کارمند (به جز خود این میز در حالت ادیت)
+            current_tables_count = RestaurantTable.objects.filter(
+                assigned_staff=self.assigned_staff
+            ).exclude(pk=self.pk).count()
+
+            if current_tables_count >= MAX_TABLES_PER_STAFF:
+                raise ValidationError({
+                    'assigned_staff': f"کاربر {self.assigned_staff.username} در حال حاضر {current_tables_count} میز دارد. حداکثر سقف مجاز برای هر سالن‌کار {MAX_TABLES_PER_STAFF} میز است!"
+                })

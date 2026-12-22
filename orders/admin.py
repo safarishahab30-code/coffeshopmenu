@@ -442,10 +442,20 @@ from .models import RestaurantTable, CafeSettings
 
 @admin.register(RestaurantTable)
 class RestaurantTableAdmin(admin.ModelAdmin):
-    list_display = ('table_number', 'capacity', 'is_active')
-    list_editable = ('capacity', 'is_active')
-    ordering = ('table_number',)
+    list_display = ('number', 'capacity', 'assigned_staff', 'is_active')
+    list_filter = ('is_active', 'assigned_staff')
+    search_fields = ('number', 'assigned_staff__username')
 
-    def has_module_permission(self, request):
-        # فقط سوپریوزر بخش مدیریت میزها را در پنل ادمین مشاهده کند
-        return request.user.is_superuser
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        # اگر کاربر سوپریوزر است، همه را ببیند
+        if request.user.is_superuser:
+            return qs
+        # اگر کاربر صرفاً سالن‌کار (Staff) است، فقط میزهای اختصاصی خودش را ببیند
+        return qs.filter(assigned_staff=request.user)
+
+    def get_readonly_fields(self, request, obj=None):
+        # سالن‌کار عادی نباید بتواند مسئول میز را خودش تغییر دهد
+        if not request.user.is_superuser:
+            return ['assigned_staff', 'number']
+        return []
