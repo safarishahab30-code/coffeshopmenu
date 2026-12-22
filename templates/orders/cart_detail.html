@@ -60,7 +60,7 @@
     <main class="container" style="max-width: 900px; margin: 40px auto; padding: 0 16px;">
         <div style="display: grid; gap: 20px;">
             
-            {% for item in cart %}
+            {% for item in cart_items %}
                 {% with product=item.product %}
                 <div style="background: #ffffff; border-radius: 16px; padding: 20px 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
                     <!-- اطلاعات محصول -->
@@ -102,7 +102,7 @@
                 </div>
             {% endfor %}
 
-            {% if cart %}
+            {% if cart_items %}
             <!-- بخش کد تخفیف و مجموع نهایی -->
             <div style="background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
                 
@@ -111,7 +111,7 @@
                 <div style="display: flex; align-items: center; gap: 24px;">
                     <div>
                         <span style="font-size: 13px; color: #8c827b; display: block;">مبلغ قابل پرداخت:</span>
-                        <span style="font-size: 20px; font-weight: 800; color: #754b35;">{{ cart.get_total_price }} تومان</span>
+                        <span style="font-size: 20px; font-weight: 800; color: #754b35;">{{ total_price }} تومان</span>
                     </div>
                     <a href="{% url 'orders:order_create' %}" class="btn-cafe" style="padding: 12px 28px; font-size: 15px;">تایید و ثبت نهایی سفارش</a>
                 </div>

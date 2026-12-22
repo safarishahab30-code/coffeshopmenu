@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>تکمیل و ثبت سفارش | کافه دنج</title>
+    <title>تکمیل و ثبت سفارش | کافه سوره</title>
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
     <style>
         * {
@@ -101,7 +101,17 @@
             background: #5c3b29;
         }
 
-        /* واکنش‌گرایی اختصاصی موبایل (زیر ۷۶۸ پیکسل) */
+        /* استایل اختصاصی کارت تایید شماره میز اسکن شده با QR */
+        .qr-locked-badge {
+            background: #fdfaf7;
+            border: 1.5px dashed #754b35;
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
         @media (max-width: 768px) {
             .checkout-hero {
                 padding: 16px 14px;
@@ -117,10 +127,9 @@
                 padding: 6px 12px;
             }
             .checkout-layout {
-                grid-template-columns: 1fr; /* تبدیل دو ستون به یک ستون کامل */
+                grid-template-columns: 1fr;
                 gap: 16px;
             }
-            /* در موبایل، خلاصه فاکتور اول دیده شود، سپس فرم اطلاعات و دکمه پرداخت */
             .order-summary-box {
                 order: 1;
             }
@@ -150,7 +159,7 @@
     <main style="max-width: 900px; margin: 20px auto 40px auto; padding: 0 14px;">
         <div class="checkout-layout">
             
-            <!-- فرم ورود اطلاعات (شامل دکمه پرداخت) -->
+            <!-- فرم ورود اطلاعات -->
             <div class="card-box order-form-box">
                 <form method="post">
                     {% csrf_token %}
@@ -180,20 +189,43 @@
                             {{ form.phone.errors }}
                         </div>
 
-                        <!-- انتخاب میز خالی یا بیرون‌بر -->
+                        <!-- مدیریت هوشمند شماره میز (بر اساس اسکن QR) -->
                         <div>
-                            <label for="table_number" style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #4a2e1f;">
-                                انتخاب شماره میز یا نوع سفارش:
-                            </label>
-                            <select name="table_number" id="table_number" class="form-control" required style="cursor: pointer;">
-                                <option value="">-- لطفاً شماره میز خود را انتخاب کنید --</option>
-                                {% for tbl in available_tables %}
-                                    <option value="{{ tbl }}">🟢 میز شماره {{ tbl }} (خالی / آزاد)</option>
-                                {% empty %}
-                                    <option value="" disabled>🔴 در حال حاضر تمام میزها پر هستند</option>
-                                {% endfor %}
-                                <option value="takeaway">🛍️ سفارش بیرون‌بر (بدون نیاز به میز)</option>
-                            </select>
+                            {% if is_qr_order and session_table %}
+                                <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #4a2e1f;">
+                                    محل تحویل سفارش:
+                                </label>
+                                <div class="qr-locked-badge">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span style="font-size: 18px;">📍</span>
+                                        <div>
+                                            <div style="font-weight: 800; color: #754b35; font-size: 14px;">
+                                                میز شماره {{ session_table }}
+                                            </div>
+                                            <div style="font-size: 11px; color: #8c827b;">
+                                                انتخاب خودکار از طریق اسکن بارکد میز
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span style="background: #e8f5e9; color: #2e7d32; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px;">
+                                        تأیید شده ✓
+                                    </span>
+                                </div>
+                                <input type="hidden" name="table_number" value="{{ session_table }}">
+                            {% else %}
+                                <label for="table_number" style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #4a2e1f;">
+                                    انتخاب شماره میز یا نوع سفارش:
+                                </label>
+                                <select name="table_number" id="table_number" class="form-control" required style="cursor: pointer;">
+                                    <option value="">-- لطفاً شماره میز خود را انتخاب کنید --</option>
+                                    {% for tbl in available_tables %}
+                                        <option value="{{ tbl }}">🟢 میز شماره {{ tbl }} (خالی / آزاد)</option>
+                                    {% empty %}
+                                        <option value="" disabled>🔴 در حال حاضر تمام میزها پر هستند</option>
+                                    {% endfor %}
+                                    <option value="takeaway">🛍️ سفارش بیرون‌بر (بدون نیاز به میز)</option>
+                                </select>
+                            {% endif %}
                         </div>
 
                         <div style="margin-top: 10px;">
@@ -209,7 +241,7 @@
                     خلاصه سفارش شما
                 </h3>
                 <div style="display: grid; gap: 10px; max-height: 220px; overflow-y: auto; margin-bottom: 14px; padding-left: 4px;">
-                    {% for item in cart %}
+                    {% for item in cart_items %}
                         <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5c504a;">
                             <span>{{ item.product.name }} (×{{ item.quantity }})</span>
                             <span style="font-weight: 700;">{{ item.total_price }} تومان</span>
@@ -218,7 +250,7 @@
                 </div>
                 <div style="border-top: 1px solid #f3efe9; padding-top: 14px; display: flex; justify-content: space-between; align-items: center;">
                     <span style="font-size: 13px; font-weight: 700; color: #8c827b;">مجموع کل:</span>
-                    <span style="font-size: 17px; font-weight: 800; color: #754b35;">{{ cart.get_total_price }} تومان</span>
+                    <span style="font-size: 17px; font-weight: 800; color: #754b35;">{{ total_price }} تومان</span>
                 </div>
             </div>
 
