@@ -11,6 +11,8 @@ urlpatterns = [
     path('orders/', include('orders.urls', namespace='orders')),
     path('cart/', views.cart_detail, name='cart_shortcut'),
     path('tables/', views.tables_dashboard, name='tables_shortcut'),
+    path('call-waiter/', views.call_waiter_api, name='call_waiter'),
+
 ]
 
 # تنظیم سرو مدیا هم در حالت DEBUG و هم روی سرور پروداکشن لیارا برای دیسک پایدار

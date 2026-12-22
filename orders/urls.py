@@ -19,14 +19,15 @@ urlpatterns = [
     
     # داشبورد میزها و عملیات پرسنل
     path('dashboard/', views.tables_dashboard, name='tables_dashboard'),
-    path('tables/check-orders/', views.check_new_orders, name='check_new_orders'), # این نام برای تمپلیت استفاده می‌شود
+    path('tables/check-orders/', views.check_new_orders, name='check_new_orders'),
     path('order/<int:order_id>/update-status/', views.update_order_status, name='update_order_status'),
     
     # ثبت رزرو میز توسط مشتری
     path('reserve/', views.reserve_table, name='reserve_table'),
     
     # APIهای فراخوانی گارسون و نوتیفیکیشن‌ها
-    path('api/call-waiter/', views.call_waiter_api, name='call_waiter_api'),
+    path('api/call-waiter/', views.call_waiter_api, name='call_waiter'),          # <-- این خط نام call_waiter گرفت
+    path('api/call-waiter-api/', views.call_waiter_api, name='call_waiter_api'),  # سازگاری با کدهای قبلی
     path('api/active-calls/', views.active_waiter_calls_api, name='active_calls'),
     path('api/resolve-call/<int:call_id>/', views.resolve_waiter_call_api, name='resolve_call'),
     path('api/waiter-calls/live/', views.waiter_calls_live_api, name='waiter_calls_live_api'),
