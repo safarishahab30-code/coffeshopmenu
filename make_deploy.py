@@ -1,47 +1,74 @@
 import os
 import zipfile
 
-# مسیر پوشه فعلی پروژه (جایی که همین فایل make_deploy.py قرار دارد)
+# مسیر پوشه‌ای که فایل make_deploy.py داخل آن قرار دارد
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# نام و مسیر فایل خروجی دقیقاً داخل خود پوشه پروژه
+# نام و مسیر فایل ZIP خروجی
 ZIP_FILENAME = "cafesoore_deploy.zip"
 OUTPUT_ZIP = os.path.join(PROJECT_DIR, ZIP_FILENAME)
 
+# پوشه‌هایی که نباید وارد بستهٔ دیپلوی شوند
 EXCLUDE_DIRS = {
-    '.git', '.vscode', '.idea', '__pycache__', 
-    'venv', '.venv', 'env', '.pytest_cache'
+    ".git",
+    ".vscode",
+    ".idea",
+    "__pycache__",
+    "venv",
+    ".venv",
+    "env",
+    ".pytest_cache",
+    "data",
+    "backups",
 }
-EXCLUDE_EXTS = {'.pyc', '.pyo', '.pyd', '.sqlite3-journal'}
+
+# پسوند فایل‌هایی که نباید وارد ZIP شوند
+EXCLUDE_EXTS = {
+    ".pyc",
+    ".pyo",
+    ".pyd",
+    ".sqlite3",
+    ".sqlite3-journal",
+    ".sqlite3-wal",
+    ".sqlite3-shm",
+}
 
 print(f"Starting clean deployment package inside: {PROJECT_DIR}")
 
-with zipfile.ZipFile(OUTPUT_ZIP, 'w', zipfile.ZIP_DEFLATED) as zip_out:
+with zipfile.ZipFile(OUTPUT_ZIP, "w", zipfile.ZIP_DEFLATED) as zip_out:
     for root, dirs, files in os.walk(PROJECT_DIR):
-        # حذف پوشه‌های اضافه از پیمایش
-        dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS]
-        
-        for file in files:
-            # جلوگیری از زیپ کردن خود فایل زیپ خروجی و سایر زیپ‌ها
-            if file.endswith('.zip') or file == ZIP_FILENAME:
-                continue
-                
-            ext = os.path.splitext(file)[1].lower()
-            if ext in EXCLUDE_EXTS:
-                continue
-            
-            # فایل‌های سیستمی موقت نادیده گرفته شوند اما .env باقی بماند
-            if file in {'.DS_Store', 'Thumbs.db'}:
-                continue
-            
-            full_path = os.path.join(root, file)
-            # ساخت مسیر نسبی داخل زیپ با اسلش استاندارد لینوکسی
-            arcname = os.path.relpath(full_path, PROJECT_DIR).replace('\\', '/')
-            
-            # ذخیره با انکودینگ استاندارد UTF-8
-            zinfo = zipfile.ZipInfo(arcname)
-            zinfo.flag_bits |= 0x800  # فلگ UTF-8 برای سازگاری کامل در سرور لینوکس لیارا
-            with open(full_path, 'rb') as f:
-                zip_out.writestr(zinfo, f.read())
+        # جلوگیری از پیمایش پوشه‌های غیرضروری
+        dirs[:] = [
+            directory
+            for directory in dirs
+            if directory not in EXCLUDE_DIRS
+        ]
 
-print(f"\nDeployment ZIP successfully created at:\n{OUTPUT_ZIP}")
+        for filename in files:
+            # فایل‌های ZIP را وارد بسته نکن
+            if filename.lower().endswith(".zip"):
+                continue
+
+            # فایل‌های سیستمی موقت و فایل محیطی را وارد بسته نکن
+            if filename in {".DS_Store", "Thumbs.db", ".env"}:
+                continue
+
+            # حذف فایل‌های دیتابیس و فایل‌های کامپایل‌شده
+            extension = os.path.splitext(filename)[1].lower()
+            if extension in EXCLUDE_EXTS:
+                continue
+
+            full_path = os.path.join(root, filename)
+            archive_path = os.path.relpath(
+                full_path,
+                PROJECT_DIR,
+            ).replace("\\", "/")
+
+            with open(full_path, "rb") as source_file:
+                zip_out.writestr(
+                    archive_path,
+                    source_file.read(),
+                )
+
+print("\nDeployment ZIP successfully created at:")
+print(OUTPUT_ZIP)

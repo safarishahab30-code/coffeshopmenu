@@ -262,7 +262,7 @@ class RestaurantTable(models.Model):
     def clean(self):
         super().clean()
         # سقف مجاز میز برای هر کارمند (مثلاً حداکثر ۳ یا ۴ میز)
-        MAX_TABLES_PER_STAFF = 4
+        MAX_TABLES_PER_STAFF = 8
         
         if self.assigned_staff:
             # تعداد میزهای فعلی اختصاص یافته به این کارمند (به جز خود این میز در حالت ادیت)
