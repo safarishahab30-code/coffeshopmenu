@@ -1,18 +1,34 @@
-﻿import os
+import os
 from pathlib import Path
 from dotenv import load_dotenv
+from django.db.backends.signals import connection_created
+from django.dispatch import receiver
 
+# --------------------------------------------------------------------------
+# Paths
+# --------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# بارگذاری متغیرهای محیطی از فایل .env در صورت وجود
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "django-insecure-cafesoore-secret-key-change-in-production")
+# --------------------------------------------------------------------------
+# Security & Debug
+# --------------------------------------------------------------------------
+SECRET_KEY = os.getenv(
+    "DJANGO_SECRET_KEY", 
+    "django-insecure-cafesoore-secret-key-change-in-production"
+)
 
 DEBUG = os.environ.get("DEBUG", "False").strip().lower() == "true"
 
-ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "*").split(",") if host.strip()]
+ALLOWED_HOSTS = [
+    host.strip() 
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "*").split(",") 
+    if host.strip()
+]
 
-# تنظیمات ضروری برای حل خطای 403 CSRF در لیارا و دامنه‌ها
+# رفع خطای 403 CSRF در دامنه‌های لیارا و اختصاصی
 CSRF_TRUSTED_ORIGINS = [
     "https://cafesoore.liara.run",
     "https://*.liara.run",
@@ -22,15 +38,20 @@ CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8000",
 ]
 
-# تنظیمات ضروری پشت پروکسی و اتصال امن لیارا
+# تنظیمات اتصال امن پشت پروکسی معکوس لیارا
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = False
-SESSION_SAVE_EVERY_REQUEST = True
+
+# جلوگیری از نوشتن‌های مکرر در دیتابیس با هر درخواست کاربر
+SESSION_SAVE_EVERY_REQUEST = False
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
+# --------------------------------------------------------------------------
+# Application definition
+# --------------------------------------------------------------------------
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -74,7 +95,9 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# ذخیره‌سازی دیتابیس در دیسک اختصاصی لیارا
+# --------------------------------------------------------------------------
+# Database Configuration (دیسک دائمی لیارا + مکانیزم ضد قفل WAL)
+# --------------------------------------------------------------------------
 DATABASES_DIR = BASE_DIR / "data"
 DATABASES_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -82,9 +105,25 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": DATABASES_DIR / "db.sqlite3",
+        "OPTIONS": {
+            # مهلت ۶۰ ثانیه برای جلوگیری از خطای دیتابیس لاک هنگام ترافیک همزمان
+            "timeout": 60,
+        },
     }
 }
 
+# فعال‌سازی مد پیشرفته WAL در SQLite برای نوشتن و خواندن همزمان بدون قفل شدن
+@receiver(connection_created)
+def configure_sqlite(sender, connection, **kwargs):
+    if connection.vendor == "sqlite":
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA journal_mode = WAL;")
+        cursor.execute("PRAGMA busy_timeout = 60000;")
+        cursor.execute("PRAGMA synchronous = NORMAL;")
+
+# --------------------------------------------------------------------------
+# Password validation
+# --------------------------------------------------------------------------
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
@@ -100,11 +139,17 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# --------------------------------------------------------------------------
+# Internationalization
+# --------------------------------------------------------------------------
 LANGUAGE_CODE = "fa"
 TIME_ZONE = "Asia/Tehran"
 USE_I18N = True
 USE_TZ = True
 
+# --------------------------------------------------------------------------
+# Static & Media Files
+# --------------------------------------------------------------------------
 STATIC_URL = "static/"
 STATIC_DIR = BASE_DIR / "static"
 STATICFILES_DIRS = [STATIC_DIR] if STATIC_DIR.exists() else []
@@ -115,4 +160,7 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "data" / "media"
 MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
+# --------------------------------------------------------------------------
+# Default primary key field type
+# --------------------------------------------------------------------------
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
