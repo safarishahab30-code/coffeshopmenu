@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import json
 from datetime import datetime, timedelta
 from decimal import Decimal

@@ -1,4 +1,4 @@
-﻿import zipfile
+import zipfile
 from pathlib import Path
 
 project = Path(__file__).resolve().parent
