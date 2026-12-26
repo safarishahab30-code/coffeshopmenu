@@ -1,4 +1,4 @@
-from django.urls import path
+﻿from django.urls import path
 from . import views
 
 app_name = "orders"
@@ -12,8 +12,7 @@ urlpatterns = [
     # ثبت سفارش
     path("create/", views.order_create, name="order_create"),
 
-    # QR میز: این مسیر عدد میز مثل 1 و رشتهٔ UUID را از URL می‌گیرد.
-    # خود view باید نوع ورودی را درست تشخیص دهد.
+    # QR میز
     path("table/<str:table_uuid>/", views.table_landing, name="table_landing"),
 
     # داشبورد و عملیات پرسنل
@@ -53,11 +52,7 @@ urlpatterns = [
     ),
 
     # فاکتور و گزارش فروش
-    path(
-        "order/<int:order_id>/invoice/",
-        views.order_invoice,
-        name="order_invoice",
-    ),
+    path("order/<int:order_id>/invoice/", views.order_invoice, name="order_invoice"),
     path("reports/sales/", views.sales_report, name="sales_report"),
     path(
         "reports/sales/excel/",
@@ -66,7 +61,7 @@ urlpatterns = [
     ),
 ]
 
-# نام جایگزین برای قالب‌هایی که از این نام استفاده می‌کنند.
+# نام جایگزین برای قالب‌هایی که از این نام استفاده می‌کنند
 urlpatterns.append(
     path("api/call-waiter/", views.call_waiter_api, name="call_waiter_api")
 )

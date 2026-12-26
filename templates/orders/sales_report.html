@@ -2,43 +2,384 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>گزارش فروش کافه</title>
-    <!-- استایل تقویم شمسی -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>گزارش و داشبورد فروش کافه</title>
+    
+    <!-- فونت وزیرمتن و استایل تقویم خورشیدی -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/css/persian-datepicker.min.css">
+    
     <style>
-        body { font-family: Tahoma, 'Vazirmatn', sans-serif; background: #f3f4f6; margin: 0; padding: 25px; direction: rtl; }
-        .container { max-width: 1050px; margin: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .header h1 { font-size: 22px; color: #1f2937; margin: 0; }
-        .btn-excel { background: #059669; color: white; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: bold; }
-        .filter-card { background: white; padding: 18px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 25px; }
-        .filter-form { display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; }
-        .form-group { display: flex; flex-direction: column; gap: 6px; }
-        .form-group label { font-size: 13px; color: #374151; font-weight: bold; }
-        .form-control { padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-family: inherit; font-size: 14px; width: 170px; }
-        .btn-submit { background: #1f2937; color: white; padding: 9px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
-        .card-title { color: #6b7280; font-size: 13px; margin-bottom: 8px; }
-        .card-value { font-size: 24px; font-weight: bold; color: #111827; }
-        .section-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 25px; }
-        .section-title { font-size: 16px; font-weight: bold; margin-bottom: 15px; color: #374151; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { padding: 12px; text-align: right; border-bottom: 1px solid #e5e7eb; }
-        th { background: #f9fafb; color: #4b5563; }
-        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; background: #e0f2fe; color: #0369a1; }
-        .action-link { color: #2563eb; text-decoration: none; font-weight: bold; }
+        :root {
+            --primary: #0f172a;
+            --primary-accent: #2563eb;
+            --emerald-base: #059669;
+            --emerald-hover: #047857;
+            --surface-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            background-color: var(--surface-bg);
+            color: var(--text-main);
+            direction: rtl;
+            padding: 30px 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        /* سربرگ داشبورد */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header-title-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .header-title-box h1 {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.3px;
+        }
+
+        .header-title-box p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .btn-excel {
+            background: linear-gradient(135deg, var(--emerald-base) 0%, #10b981 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
+            transition: all 0.25s ease;
+        }
+
+        .btn-excel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(5, 150, 105, 0.35);
+        }
+
+        /* فیلتر باریک و تمیز تاریخ */
+        .filter-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 18px 24px;
+            margin-bottom: 25px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .filter-form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .form-control {
+            background-color: #f8fafc;
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            padding: 9px 14px;
+            font-family: inherit;
+            font-size: 14px;
+            width: 175px;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn-submit {
+            background: var(--primary);
+            color: #ffffff;
+            padding: 10px 22px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-submit:hover {
+            background: #1e293b;
+            transform: translateY(-1px);
+        }
+
+        .btn-reset {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 14px;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+
+        .btn-reset:hover {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        /* کارت‌های آماری شاخص (KPIs) */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 22px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .kpi-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .kpi-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .kpi-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .kpi-value {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .kpi-value small {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .kpi-subtitle {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        /* جداول و سکشن‌ها */
+        .section-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 700;
+            padding: 14px 16px;
+            text-align: right;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        th:first-child { border-top-right-radius: 8px; }
+        th:last-child { border-top-left-radius: 8px; }
+
+        td {
+            padding: 14px 16px;
+            text-align: right;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            vertical-align: middle;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .item-name {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .badge-table {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .btn-action-invoice {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #eff6ff;
+            color: var(--primary-accent);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-action-invoice:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .empty-cell {
+            text-align: center;
+            padding: 30px;
+            color: #94a3b8;
+            font-size: 14px;
+        }
     </style>
 </head>
 <body>
-<div class="container">
-    <div class="header">
-        <h1>📊 داشبورد و آمار فروش کافه</h1>
-        <a href="{% url 'orders:export_sales_excel' %}" class="btn-excel">📥 خروجی اکسل (.xlsx)</a>
-    </div>
 
-    <!-- فرم فیلتر تاریخ با تقویم شمسی -->
-    <div class="filter-card">
+<div class="container">
+    <!-- هدر صفحه -->
+    <header class="dashboard-header">
+        <div class="header-title-box">
+            <div class="header-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            </div>
+            <div>
+                <h1>📊 داشبورد و آمار فروش کافه</h1>
+                <p>تحلیل عملکرد مالی، سفارش‌ها و اقلام محبوب</p>
+            </div>
+        </div>
+        <a href="{% url 'orders:export_sales_excel' %}" class="btn-excel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>خروجی اکسل (.xlsx)</span>
+        </a>
+    </header>
+
+    <!-- فیلتر تقویم خورشیدی -->
+    <section class="filter-card">
         <form method="get" class="filter-form">
             <div class="form-group">
                 <label>از تاریخ (شمسی):</label>
@@ -50,80 +391,117 @@
                 <input type="text" id="pdate_end" class="form-control" autocomplete="off" placeholder="مثال: ۱۴۰۵/۰۹/۳۰">
                 <input type="hidden" name="end_date" id="end_date" value="{{ request.GET.end_date }}">
             </div>
-            <button type="submit" class="btn-submit">نمایش گزارش</button>
-            <a href="{% url 'orders:sales_report' %}" style="padding: 9px 12px; color: #6b7280; text-decoration: none; font-size: 13px;">حذف فیلتر</a>
+            <button type="submit" class="btn-submit">اعمال فیلتر</button>
+            <a href="{% url 'orders:sales_report' %}" class="btn-reset">بازنشانی</a>
         </form>
-    </div>
+    </section>
 
-    <div class="cards">
-        <div class="card">
-            <div class="card-title">فروش امروز</div>
-            <div class="card-value">{{ today_sales }} <small style="font-size:14px;">تومان</small></div>
-            <div style="font-size:12px; color:#9ca3af; margin-top:5px;">تعداد: {{ today_count }} سفارش</div>
+    <!-- کارت‌های آمار کلیدی -->
+    <section class="cards-grid">
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-title">فروش دوره / امروز</span>
+                <span class="kpi-pill">امروز</span>
+            </div>
+            <div class="kpi-value">
+                <span>{{ total_sales|default:today_sales }}</span>
+                <small>تومان</small>
+            </div>
+            <div class="kpi-subtitle">تعداد کل: {{ today_count|default:"0" }} سفارش موفق</div>
         </div>
-        <div class="card">
-            <div class="card-title">فروش ماه جاری</div>
-            <div class="card-value">{{ month_sales }} <small style="font-size:14px;">تومان</small></div>
-            <div style="font-size:12px; color:#9ca3af; margin-top:5px;">تعداد: {{ month_count }} سفارش</div>
+
+        <div class="kpi-card">
+            <div class="kpi-top">
+                <span class="kpi-title">فروش ماه جاری</span>
+                <span class="kpi-pill">ماهانه</span>
+            </div>
+            <div class="kpi-value">
+                <span>{{ month_sales|default:total_sales }}</span>
+                <small>تومان</small>
+            </div>
+            <div class="kpi-subtitle">تعداد کل: {{ month_count|default:"0" }} سفارش موفق</div>
         </div>
-    </div>
+    </section>
 
-    <div class="section-box">
-        <div class="section-title">🔥 ۵ آیتم محبوب و پرفروش کافه</div>
-        <table>
-            <thead>
-                <tr>
-                    <th>نام آیتم</th>
-                    <th>تعداد کل فروخته‌شده</th>
-                    <th>مجموع درآمد (تومان)</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in top_items %}
-                <tr>
-                    <td><strong>{{ item.menu_item__name }}</strong></td>
-                    <td>{{ item.total_qty }} عدد</td>
-                    <td>{{ item.total_amount }} تومان</td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="3" style="text-align:center; color:#9ca3af;">هنوز فروشی ثبت نشده است.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    <!-- جدول پرفروش‌ترین اقلام -->
+    <section class="section-box">
+        <div class="section-header">
+            <div class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                <span>۵ آیتم محبوب و پرفروش کافه</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>نام آیتم منو</th>
+                        <th>تعداد فروخته‌شده</th>
+                        <th>مجموع فروش</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in top_items %}
+                    <tr>
+                        <td class="item-name">{{ item.menu_item__name|default:item.name }}</td>
+                        <td>{{ item.total_qty|default:item.quantity }} عدد</td>
+                        <td><strong>{{ item.total_amount|default:item.total }}</strong> تومان</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="empty-cell">هنوز فروش کافی برای تعیین اقلام پرفروش ثبت نشده است.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-    <div class="section-box">
-        <div class="section-title">🧾 سفارش‌های اخیر و چاپ فاکتور</div>
-        <table>
-            <thead>
-                <tr>
-                    <th>شماره</th>
-                    <th>مشتری</th>
-                    <th>مکان</th>
-                    <th>مبلغ</th>
-                    <th>عملیات</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for o in recent_orders %}
-                <tr>
-                    <td>#{{ o.id }}</td>
-                    <td>{{ o.first_name }} {{ o.last_name|default:'' }}</td>
-                    <td><span class="badge">{{ o.table_number|default:'بیرون‌بر' }}</span></td>
-                    <td>{{ o.get_total_cost }} تومان</td>
-                    <td>
-                        <a href="{% url 'orders:order_invoice' o.id %}" target="_blank" class="action-link">🖨️ فاکتور</a>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="5" style="text-align:center; color:#9ca3af;">سفارشی موجود نیست.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    <!-- جدول سفارش‌های اخیر -->
+    <section class="section-box">
+        <div class="section-header">
+            <div class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                <span>سفارش‌های اخیر و صدور فاکتور</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>کد سفارش</th>
+                        <th>نام مشتری</th>
+                        <th>میز / وضعیت</th>
+                        <th>مبلغ سفارش</th>
+                        <th>عملیات چاپ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in recent_orders %}
+                    <tr>
+                        <td><strong>#{{ o.id }}</strong></td>
+                        <td>{{ o.first_name }} {{ o.last_name|default:'' }}</td>
+                        <td><span class="badge-table">{{ o.table_number|default:'بیرون‌بر' }}</span></td>
+                        <td>{{ o.get_total_cost }} تومان</td>
+                        <td>
+                            <a href="{% url 'orders:order_invoice' o.id %}" target="_blank" class="btn-action-invoice">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                <span>فاکتور</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty-cell">هیچ سفارشی در سیستم ثبت نشده است.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 
-<!-- اسکریپت تقویم خورشیدی -->
+<!-- اسکریپت‌های موردنیاز تقویم خورشیدی -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/persian-date@1.1.0/dist/persian-date.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>

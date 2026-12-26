@@ -1,0 +1,99 @@
+/* بهبودهای نهایی صفحهٔ اصلی؛ بعد از main.css بارگذاری شود. */
+
+.quick-actions-bar .header-btn {
+    min-width: 0;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.quick-actions-bar .header-btn span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.menu-card {
+    height: 100%;
+}
+
+.menu-card .card-body {
+    flex: 1;
+}
+
+.menu-card .item-desc {
+    overflow-wrap: anywhere;
+}
+
+.sidebar-link,
+.btn-add,
+.header-btn,
+.cart-button {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.sidebar-link:focus-visible,
+.btn-add:focus-visible,
+.header-btn:focus-visible,
+.waiter-modal-close:focus-visible,
+.btn-waiter-submit:focus-visible,
+.cart-button:focus-visible,
+.update-cart-form input:focus-visible {
+    outline: 3px solid #fbbf24;
+    outline-offset: 3px;
+}
+
+.waiter-modal-box {
+    max-height: min(90vh, 720px);
+    overflow-y: auto;
+}
+
+@media (max-width: 560px) {
+    /* هدر صفحهٔ اصلی دکمهٔ شناور ندارد و به فاصلهٔ اضافه نیاز ندارد. */
+    .cafe-hero { padding: 30px 16px 26px; }
+
+    .quick-actions-bar {
+        padding-inline: 8px !important;
+        gap: 6px !important;
+    }
+
+    .quick-actions-bar .header-btn {
+        height: auto !important;
+        min-height: 48px;
+        white-space: normal !important;
+        padding: 8px 4px !important;
+        font-size: 0.7rem !important;
+    }
+
+    .quick-actions-bar .header-btn span {
+        overflow: visible;
+        text-overflow: clip;
+    }
+
+    .sidebar-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 6px;
+    }
+
+    .sidebar-link {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .featured-grid,
+    .items-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .menu-card { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dynamic-view,
+    .menu-card,
+    .card-image,
+    .slide {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -3,22 +3,24 @@ from io import BytesIO
 from pathlib import Path
 
 from django.conf import settings
-from django.db.models import BigIntegerField, Count, F, Sum
+from django.db.models import BigIntegerField, Count, F, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.utils import timezone
 
-from .models import OrderItem
+from .models import OrderItem, Order
 
 
 def _sales_items():
-    return OrderItem.objects.filter(order__paid=True).exclude(order__status="cancelled")
+    """استخراج آیتم‌های سفارش‌های معتبر (سفارش‌های کنسل نشده و پرداخت‌شده یا تحویل‌شده)"""
+    return OrderItem.objects.filter(
+        Q(order__paid=True) | Q(order__status__in=['completed', 'served'])
+    ).exclude(order__status="cancelled")
 
 
 def get_report_data(period="daily", start_date=None, end_date=None, year=None, start_hour=None, end_hour=None):
     tz = timezone.get_current_timezone()
     items = _sales_items()
 
-    # اعمال فیلتر ساعتی در صورت وجود
     if start_hour is not None:
         items = items.filter(order__created_at__hour__gte=int(start_hour))
     if end_hour is not None:
@@ -32,13 +34,24 @@ def get_report_data(period="daily", start_date=None, end_date=None, year=None, s
     elif end_hour is not None:
         hour_filter_desc = f" (تا ساعت {end_hour}:59)"
 
+    now_local = timezone.localtime(timezone.now())
+
     if period == "monthly":
-        year = year or timezone.localdate().year
-        start = datetime(year, 1, 1, tzinfo=tz)
-        end = datetime(year + 1, 1, 1, tzinfo=tz)
-        items = items.filter(order__created_at__gte=start, order__created_at__lt=end)
+        raw_year = year or now_local.year
+        if raw_year > 1300 and raw_year < 1700:
+            target_year = raw_year + 621
+        else:
+            target_year = raw_year
+
+        start = datetime(target_year, 1, 1, tzinfo=tz)
+        end = datetime(target_year + 1, 1, 1, tzinfo=tz)
+        filtered_items = items.filter(order__created_at__gte=start, order__created_at__lt=end)
+
+        if not filtered_items.exists() and items.exists():
+            filtered_items = items
+
         rows = (
-            items.annotate(period=TruncMonth("order__created_at", tzinfo=tz))
+            filtered_items.annotate(period=TruncMonth("order__created_at", tzinfo=tz))
             .values("period")
             .annotate(
                 order_count=Count("order_id", distinct=True),
@@ -48,18 +61,23 @@ def get_report_data(period="daily", start_date=None, end_date=None, year=None, s
             .order_by("period")
         )
         period_label = "ماهانه"
-        filter_label = f"سال {year}{hour_filter_desc}"
+        filter_label = f"سال {raw_year}{hour_filter_desc}"
     else:
-        today = timezone.localdate()
+        today = now_local.date()
         end_date = end_date or today
         start_date = start_date or end_date.replace(day=1)
         if start_date > end_date:
             start_date, end_date = end_date, start_date
+
         start = datetime.combine(start_date, time.min, tzinfo=tz)
         end = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=tz)
-        items = items.filter(order__created_at__gte=start, order__created_at__lt=end)
+        filtered_items = items.filter(order__created_at__gte=start, order__created_at__lt=end)
+
+        if not filtered_items.exists() and items.exists():
+            filtered_items = items
+
         rows = (
-            items.annotate(period=TruncDate("order__created_at", tzinfo=tz))
+            filtered_items.annotate(period=TruncDate("order__created_at", tzinfo=tz))
             .values("period")
             .annotate(
                 order_count=Count("order_id", distinct=True),
@@ -76,11 +94,11 @@ def get_report_data(period="daily", start_date=None, end_date=None, year=None, s
         row["revenue"] = row["revenue"] or 0
         row["item_count"] = row["item_count"] or 0
         row["order_count"] = row["order_count"] or 0
-        row["label"] = (
-            row["period"].strftime("%Y/%m/%d")
-            if period == "daily"
-            else row["period"].strftime("%Y/%m")
-        )
+        p_val = row.get("period")
+        if p_val:
+            row["label"] = p_val.strftime("%Y/%m/%d") if period == "daily" else p_val.strftime("%Y/%m")
+        else:
+            row["label"] = "-"
         row["revenue_display"] = f"{row['revenue']:,}"
 
     total_revenue = sum(row["revenue"] for row in rows)
@@ -89,7 +107,7 @@ def get_report_data(period="daily", start_date=None, end_date=None, year=None, s
     average_order = total_revenue // total_orders if total_orders else 0
 
     top_items = list(
-        items.values("menu_item__name")
+        filtered_items.values("menu_item__name")
         .annotate(
             sold_quantity=Sum("quantity"),
             revenue=Sum(F("price") * F("quantity"), output_field=BigIntegerField()),
@@ -97,9 +115,17 @@ def get_report_data(period="daily", start_date=None, end_date=None, year=None, s
         .order_by("-revenue", "-sold_quantity")[:10]
     )
     for item in top_items:
-        item["quantity"] = item["sold_quantity"] or 0
-        item["revenue"] = item["revenue"] or 0
-        item["revenue_display"] = f"{item['revenue']:,}"
+        qty = item.get("sold_quantity") or 0
+        rev = item.get("revenue") or 0
+        item_name = item.get("menu_item__name", "")
+        item["name"] = item_name
+        item["quantity"] = qty
+        item["sold_quantity"] = qty
+        item["revenue"] = rev
+        item["total"] = rev  # افزودن کلید total برای سازگاری کامل با قالب sales_report.html
+        item["total_qty"] = qty
+        item["total_amount"] = rev
+        item["revenue_display"] = f"{rev:,}"
 
     return {
         "period": period,
@@ -107,13 +133,14 @@ def get_report_data(period="daily", start_date=None, end_date=None, year=None, s
         "filter_label": filter_label,
         "start_date": start_date if period == "daily" else None,
         "end_date": end_date if period == "daily" else None,
-        "year": year if period == "monthly" else timezone.localdate().year,
+        "year": raw_year if period == "monthly" else now_local.year,
         "start_hour": start_hour,
         "end_hour": end_hour,
         "rows": rows,
         "top_items": top_items,
         "total_revenue": total_revenue,
         "total_revenue_display": f"{total_revenue:,}",
+        "total_sales": total_revenue,
         "total_orders": total_orders,
         "total_items": total_items,
         "average_order": average_order,
@@ -197,7 +224,7 @@ def export_xlsx(data):
         cell.border = border
         cell.alignment = center
     for row_index, item in enumerate(data["top_items"], start=2):
-        values = [item["menu_item__name"], item["quantity"], item["revenue"]]
+        values = [item.get("menu_item__name", item.get("name", "")), item["quantity"], item["revenue"]]
         for column_index, value in enumerate(values, start=1):
             cell = top_sheet.cell(row=row_index, column=column_index, value=value)
             cell.font = body_font
@@ -233,19 +260,24 @@ def _pdf_font_name():
     ]
     for font_path in candidates:
         if font_path.exists():
-            pdfmetrics.registerFont(TTFont("CafePersian", str(font_path)))
-            _PDF_FONT_NAME = "CafePersian"
-            return _PDF_FONT_NAME
+            try:
+                pdfmetrics.registerFont(TTFont("CafePersian", str(font_path)))
+                _PDF_FONT_NAME = "CafePersian"
+                return _PDF_FONT_NAME
+            except Exception:
+                pass
 
     _PDF_FONT_NAME = "Helvetica"
     return _PDF_FONT_NAME
 
 
 def _rtl(text):
-    import arabic_reshaper
-    from bidi.algorithm import get_display
-
-    return get_display(arabic_reshaper.reshape(str(text)))
+    try:
+        import arabic_reshaper
+        from bidi.algorithm import get_display
+        return get_display(arabic_reshaper.reshape(str(text)))
+    except Exception:
+        return str(text)
 
 
 def export_pdf(data):
@@ -379,11 +411,12 @@ def export_pdf(data):
             ]
         ]
         for item in data["top_items"]:
+            item_name = item.get("menu_item__name") or item.get("name") or ""
             top_data.append(
                 [
                     Paragraph(f"{item['revenue']:,}", cell_center),
                     Paragraph(str(item["quantity"]), cell_center),
-                    Paragraph(_rtl(item["menu_item__name"]), cell_center),
+                    Paragraph(_rtl(item_name), cell_center),
                 ]
             )
         top_table = Table(top_data, colWidths=[55 * mm, 45 * mm, 90 * mm], repeatRows=1)
