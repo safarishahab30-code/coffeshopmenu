@@ -1,59 +1,77 @@
-# سامانهٔ سفارش‌گیری کافه انقلاب
 
-پروژه‌ای با Django برای نمایش منوی دیجیتال کافه، ثبت سفارش و مدیریت میزها. نسخهٔ نمایشی پروژه روی [Liara](https://cafesoore.liara.run/) قرار دارد.
+☕ Cafe Soore (کافه سوره) — Comprehensive Cafe Management & QR Ordering System
+یک سامانه جامع و مدرن مبتنی بر Django برای مدیریت سفارش‌های کافه، ثبت سفارش سر میز با کیوآرکد (QR Code)، مدیریت آشپزخانه و پرسنل، صدور فاکتور حرارتی و گزارش‌گیری پیشرفته فروش.
 
-## تصاویر پروژه
+🌟 ویژگی‌های کلیدی (Key Features)
+۱. رابط مشتری و منوی تعاملی (Customer Experience)
+منوی دیجیتال واکنش‌گرا (Responsive Digital Menu): دسته‌بندی اقلام (نوشیدنی‌های گرم، بار سرد، کیک و دسر) به همراه قیمت، توضیحات و تصاویر باکیفیت.
+اسلایدر اختصاصی کافه (Hero Slider): معرفی پیشنهادات ویژه باریستا و رویدادهای روز.
+سفارش‌گیری با کیوآرکد تفکیک‌شده به ازای هر میز (QR Code per Table): تولید خودکار بارکد برای میزهای ۱ تا ۸ و هدایت مستقیم به میز مربوطه.
+سبد خرید بهینه (Session-based Cart): قابلیت ویرایش تعداد، حذف اقلام و محاسبه لحظه‌ای فاکتور نهایی.
+۲. مدیریت سفارشات و آشپزخانه (Order & Kitchen Workflow)
+چرخه حیات ۴ مرحله‌ای وضعیت سفارش:
+جدید (New): سفارش بلافاصله پس از ثبت توسط مشتری ثبت و علامت‌گذاری می‌شود.
+در حال آماده‌سازی (In Preparation): سفارش در اختیار بار/آشپزخانه قرار دارد.
+آماده تحویل (Ready): اطلاع‌رسانی برای سرو روی میز.
+تحویل‌شده و تسویه‌شده (Delivered/Closed): ثبت نهایی و خروج از صف پردازش جاری.
+داشبورد میزها (Tables Dashboard): پایش وضعیت اشغال بودن میزها و سفارشات باز هر میز در یک نگاه.
+۳. حسابداری، صدور فاکتور و گزارش‌گیری (Billing & Reports)
+چاپ استاندارد فاکتور حرارتی (Thermal / POS Invoice Receipt): طراحی‌شده متناسب با استانداردهای پرینترهای حرارتی و خروجی مناسب چاپگر صندوق.
+گزارش فروش روزانه و ماهانه: تفکیک درآمد، تعداد اقلام فروخته‌شده و ساعات اوج شلوغی کافه.
+خروجی اکسل و پی‌دی‌اف (Export to XLSX / PDF): امکان بایگانی و استخراج داده‌های مالی برای حسابداری کافه.
+🛠 فناوری‌ها و ابزارهای مورد استفاده (Tech Stack)
 
-### پنل مدیریت
+بخش	ابزارها و کتابخانه‌ها
+Backend	Python 3.11+, Django 4.2+ / 5.x
+Database	SQLite (محیط توسعه/لوکال) / PostgreSQL
+Frontend	HTML5, Modern CSS3 (CSS Variables, Flexbox/Grid), JavaScript (Vanilla)
+Typography & Icons	فونت استاندارد Vazirmatn، آیکون‌های FontAwesome 6
+Testing	Pytest, Django Test Runner
+Deployment & Utilities	WhiteNoise, Gunicorn, Liara Cloud Deployment (liara.json), QRcode Python Generator
+📂 ساختار ماژولار پروژه (Directory Architecture)
+text
+coffeshopmenu/
+├── config/                 # تنظیمات اصلی جنگو، روت‌ها و کانفیگ ASGI/WSGI
+│   ├── settings.py
+│   └── urls.py
+├── orders/                 # اپلیکیشن اصلی مدیریت منو، سفارشات و فاکتور
+│   ├── models.py           # مدل‌های Order, OrderItem, MenuItem, Table, HeroSlide
+│   ├── views.py            # لاجیک پردازش سفارشات، سبد خرید و داشبورد میزها
+│   ├── reports.py          # ماژول تولید گزارش‌های آماری و خروجی اکسل/PDF
+│   ├── cart.py             # کلاس اختصاصی مدیریت Session-based Cart
+│   └── admin.py            # پنل ادمین شخصی‌سازی‌شده کافه
+├── static/                 # دارایی‌های استاتیک، استایل‌ها و اسکریپت‌ها
+├── templates/              # قالب‌های Jinja/Django (منو، فاکتور، داشبورد)
+├── media/                  # تصاویر بارگذاری‌شده اقلام منو و اسلایدها
+├── manage.py
+├── requirements.txt
+└── README.md
+🚀 راهنمای راه‌اندازی و اجرای لوکال (Installation & Run)
+۱. کلون کردن مخزن
+bash
+git clone https://github.com/safarishahab30-code/coffeshopmenu.git
+cd coffeshopmenu
+۲. ساخت و فعال‌سازی محیط مجازی
+bash
+# ویندوز:
+python -m venv .venv
+.venv\Scripts\activate
 
-![پنل مدیریت منو و سفارش‌ها](docs/screenshots/admin.webp)
-
-### داشبورد میزها
-
-![داشبورد وضعیت میزهای کافه](docs/screenshots/tables.webp)
-
-### گزارش فروش
-
-![صفحهٔ گزارش فروش با امکان خروجی Excel و PDF](docs/screenshots/sales-report.webp)
-
-> تصاویر مربوط به محیط اجرا هستند. عدد صفر در گزارش نمونه یعنی در بازهٔ انتخاب‌شده، فروش ثبت‌شده‌ای برای نمایش وجود نداشته است.
-
-## امکانات
-
-- نمایش منو با دسته‌بندی محصولات، تصاویر و پیشنهادهای ویژه.
-- سبد خرید مبتنی بر Session و امکان تغییر تعداد و حذف محصول.
-- ثبت سفارش و مشاهدهٔ وضعیت سفارش‌ها در پنل کارکنان.
-- شناسایی میز با QR و داشبورد وضعیت میزها.
-- امکان فراخوانی کافه‌من و ثبت درخواست رزرو میز.
-- گزارش فروش با فیلترهای زمانی و خروجی Excel و PDF.
-- پنل مدیریت Django برای مدیریت داده‌های کافه.
-
-مبلغ فروش در گزارش بر اساس سفارش‌های پرداخت‌شده محاسبه می‌شود و سفارش‌های لغوشده در آن منظور نمی‌شوند. پرداخت آنلاین در امکانات تأییدشدهٔ این نسخه نیست.
-
-## فناوری‌ها
-
-Python، Django، SQLite، قالب‌های Django، HTML/CSS/JavaScript، `openpyxl` برای Excel و ابزارهای تولید PDF موجود در پروژه. برنامه در Liara با Gunicorn اجرا می‌شود.
-
-## ساختار پروژه
-```text
-config/                    تنظیمات و URLهای اصلی
-orders/                    مدل‌
-ها، منطق سفارش، گزارش‌ها، قالب‌ها و تست‌ها
-templates/                 قالب صفحهٔ اصلی
-static/css/                استایل‌ها
-static/fonts/              فونت‌های محلی
-docs/screenshots/          تصاویر مستندات
-manage.py                  فرمان‌های مدیریتی Django
-requirements.txt           وابستگی‌های برنامه
-requirements-test.txt      وابستگی‌های تست
-liara.json                 تنظیمات اجرای Liara
-------------------------------
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-
-------------------------------
+# لینوکس / مک:
+python3 -m venv .venv
+source .venv/bin/activate
+۳. نصب وابستگی‌ها
+bash
+pip install -r requirements.txt
+۴. اجرای مایگریشن‌ها و آماده‌سازی پایگاه داده
+bash
 python manage.py migrate
+python manage.py populate_menu     # اسکریپت بارگذاری اولیه منو (اختیاری)
+۵. اجرای سرور توسعه
+bash
 python manage.py runserver
----------------------------
-python manage.py test orders
+سپس مرورگر خود را باز کرده و به آدرس http://127.0.0.1:8000/ مراجعه کنید.
+
+👨‍💻 توسعه‌دهنده (Author)
+شهاب صفری — بک‌اند دولوپر پایتون / جنگو
+گیت‌هاب: @safarishahab30-code
